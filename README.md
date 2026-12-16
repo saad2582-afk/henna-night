@@ -57,3 +57,10 @@ Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, 
     - Each level is built around a main motif, rotating through the band's list. After the difficulty sort, a level that shares its neighbour's main motif, or its exact motif set, is regenerated.
     - The palm, fingers and wrist can hold more than one motif in medium and hard levels. A fit check keeps new motifs inside the hand and clear of those already placed.
     - `levels.json` records each level's `motifs` (main first).
+14. **Design styles (M5 C3).** Levels follow a planned composition (`tools/pattern-gen/compose.ts`):
+    - **Khaleeji:** a centrepiece on the palm (flower, leaf star, paisley or swirl; a mandala in hard levels), fingertip caps, and a wrist cuff or dots.
+    - **Arabic:** a flower or leaf cluster low on the palm, a full-length diagonal vine toward the index finger, and the trail continuing up the index finger to a cap, with accents in medium/hard.
+    - **Indian-inspired** (hard only): a multi-ring mandala, loop chains down 2–3 fingers, and caps on the rest.
+    - **Free:** the C1 random mix around a rotating main motif.
+
+    Bands rotate through their styles (easy: Khaleeji, Arabic, free ×2; medium: Khaleeji, Arabic, free; hard: Khaleeji, Arabic, Indian, free). Neighbouring styled levels never share a style. Motifs accept an `anchor` and `scale` so styles can place them deliberately. `levels.json` records each level's `style`.

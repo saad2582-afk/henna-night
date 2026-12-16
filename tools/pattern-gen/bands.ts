@@ -1,4 +1,5 @@
 import type { RegionName } from '../../src/content/hand.ts';
+import type { StyleName } from './compose.ts';
 import type { MotifName } from './motifs.ts';
 import type { Band } from './types.ts';
 
@@ -14,6 +15,8 @@ export interface BandSpec {
   motifs: MotifName[];
   /** Main motifs the band's levels rotate through (each level is built around one). */
   mainMotifs: MotifName[];
+  /** Design styles the band's levels rotate through (C3). */
+  styles: StyleName[];
   /** How many motifs a region may hold (default 1). */
   regionCapacity: Partial<Record<RegionName, number>>;
   /** Fewest distinct motifs (regions) a level must use, for variety. */
@@ -31,6 +34,7 @@ export const BANDS: Record<Band, BandSpec> = {
     toleranceEnd: 22,
     motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl'],
     mainMotifs: ['vine', 'petalFlower', 'dotRow', 'fingertipCap', 'swirl'],
+    styles: ['khaleeji', 'arabic', 'free', 'free'],
     regionCapacity: {},
     minMotifs: 1,
     difficultyWindow: [70, 120],
@@ -43,6 +47,7 @@ export const BANDS: Record<Band, BandSpec> = {
     toleranceEnd: 15,
     motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl', 'paisley', 'leafCluster', 'loopChain', 'wristCuff'],
     mainMotifs: ['paisley', 'leafCluster', 'loopChain', 'wristCuff', 'petalFlower', 'swirl'],
+    styles: ['khaleeji', 'arabic', 'free'],
     regionCapacity: { palm: 2, index: 2, middle: 2, ring: 2 },
     minMotifs: 2,
     difficultyWindow: [120, 280],
@@ -58,6 +63,7 @@ export const BANDS: Record<Band, BandSpec> = {
       'wristCuff', 'mandalaRing', 'fingerBand', 'lattice',
     ],
     mainMotifs: ['mandalaRing', 'lattice', 'loopChain', 'paisley', 'leafCluster', 'petalFlower'],
+    styles: ['khaleeji', 'arabic', 'indian', 'free'],
     regionCapacity: { palm: 3, thumb: 2, index: 2, middle: 2, ring: 2, pinky: 2, wrist: 2 },
     minMotifs: 3,
     difficultyWindow: [280, Infinity],

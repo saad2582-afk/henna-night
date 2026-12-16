@@ -22,6 +22,7 @@ function goodLevel(): LevelData {
     band: 'easy',
     tolerance: 28,
     difficulty: 0,
+    style: 'free',
     motifs: ['vine'],
     strokes: [stroke('s1', wave(420, 1130, 380, 25)), stroke('s2', wave(440, 1290, 360, 25))],
   };
