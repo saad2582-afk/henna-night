@@ -154,7 +154,7 @@ function caps(ctx: StyleCtx, fingers: RegionName[]): number {
 function khaleeji(ctx: StyleCtx): boolean {
   const band = ctx.spec.band;
   const capFingers: RegionName[] =
-    band === 'easy' ? ['middle'] : band === 'medium' ? shuffled(ctx.rng, [['index', 'middle', 'ring'], ['middle', 'ring'], ['index', 'middle']])[0] as RegionName[] : FINGERS;
+    band === 'easy' ? shuffled(ctx.rng, [['middle'], ['index', 'middle'], ['middle', 'ring']])[0] as RegionName[] : band === 'medium' ? shuffled(ctx.rng, [['index', 'middle', 'ring'], ['middle', 'ring'], ['index', 'middle']])[0] as RegionName[] : FINGERS;
   const reserve = capFingers.length;
   // The centrepiece varies so Khaleeji levels don't all look the same.
   const options: MotifName[] =
@@ -237,15 +237,43 @@ function indian(ctx: StyleCtx): boolean {
 
 const STYLES: Record<Exclude<StyleName, 'free'>, (ctx: StyleCtx) => boolean> = { khaleeji, arabic, indian };
 
+type Filler = [MotifName, RegionName, { anchor?: Point; scale?: number; minStrokes?: number; maxStrokes?: number }?];
+
+/** Details each style adds after its core design until the level's stroke target is reached. */
+const FILLERS: Record<Exclude<StyleName, 'free'>, Filler[]> = {
+  khaleeji: [
+    ['fingertipCap', 'index'], ['fingertipCap', 'middle'], ['fingertipCap', 'ring'], ['fingertipCap', 'pinky'], ['fingertipCap', 'thumb'],
+    ['fingerBand', 'index', { maxStrokes: 2 }], ['fingerBand', 'middle', { maxStrokes: 2 }], ['fingerBand', 'ring', { maxStrokes: 2 }],
+    ['dotRow', 'wrist', { minStrokes: 3 }], ['wristCuff', 'wrist', { minStrokes: 3 }], ['swirl', 'thumb'],
+  ],
+  arabic: [
+    ['leafCluster', 'palm', { anchor: [PALM_CENTRE[0] + 120, PALM_CENTRE[1] - 110], scale: 0.7, minStrokes: 3 }],
+    ['swirl', 'thumb'], ['loopChain', 'pinky'], ['loopChain', 'ring'], ['fingertipCap', 'middle'],
+    ['dotRow', 'wrist', { minStrokes: 3 }], ['wristCuff', 'wrist', { minStrokes: 3 }], ['vine', 'middle'],
+  ],
+  indian: [
+    ['fingerBand', 'index', { maxStrokes: 2 }], ['fingerBand', 'middle', { maxStrokes: 2 }], ['fingerBand', 'ring', { maxStrokes: 2 }],
+    ['fingerBand', 'pinky', { maxStrokes: 2 }], ['dotRow', 'wrist', { minStrokes: 3 }], ['swirl', 'thumb'], ['fingerBand', 'thumb', { maxStrokes: 2 }],
+  ],
+};
+
 /** Compose one level in the requested style. Returns null when it does not come out right. */
 export function composeLevel(rng: Rng, spec: BandSpec, opts: ComposeOptions = {}): Placed[] | null {
   const style = opts.style ?? 'free';
   if (style === 'free') return composeFree(rng, spec, opts);
   const tolerance = opts.tolerance ?? spec.tolerance;
   const [lo, hi] = spec.strokes;
+  const target = randInt(rng, lo, hi);
   const placed: Placed[] = [];
-  const ctx: StyleCtx = { rng, spec, tolerance, placed, left: () => hi - strokeCount(placed) };
+  const ctx: StyleCtx = { rng, spec, tolerance, placed, left: () => target - strokeCount(placed) };
   if (!STYLES[style](ctx)) return null;
+  // Fill up toward the target with the style's details.
+  for (let round = 0; round < 2 && ctx.left() > 0; round++) {
+    for (const [motif, region, o] of shuffled(rng, FILLERS[style])) {
+      if (ctx.left() <= 0) break;
+      tryPlace(ctx, motif, region, o ?? {}, 3);
+    }
+  }
   const n = strokeCount(placed);
   return n >= lo && n <= hi && placed.length >= Math.min(spec.minMotifs, 2) ? placed : null;
 }

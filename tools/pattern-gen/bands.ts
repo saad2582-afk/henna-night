@@ -29,7 +29,7 @@ export const BANDS: Record<Band, BandSpec> = {
   easy: {
     band: 'easy',
     levels: [1, 10],
-    strokes: [2, 4],
+    strokes: [3, 6],
     tolerance: 28,
     toleranceEnd: 22,
     motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl'],
@@ -37,12 +37,12 @@ export const BANDS: Record<Band, BandSpec> = {
     styles: ['khaleeji', 'arabic', 'free', 'free'],
     regionCapacity: {},
     minMotifs: 1,
-    difficultyWindow: [70, 120],
+    difficultyWindow: [70, 130],
   },
   medium: {
     band: 'medium',
     levels: [11, 20],
-    strokes: [4, 7],
+    strokes: [6, 10],
     tolerance: 20,
     toleranceEnd: 15,
     motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl', 'paisley', 'leafCluster', 'loopChain', 'wristCuff'],
@@ -50,12 +50,12 @@ export const BANDS: Record<Band, BandSpec> = {
     styles: ['khaleeji', 'arabic', 'free'],
     regionCapacity: { palm: 2, index: 2, middle: 2, ring: 2 },
     minMotifs: 2,
-    difficultyWindow: [120, 280],
+    difficultyWindow: [130, 300],
   },
   hard: {
     band: 'hard',
     levels: [21, 30],
-    strokes: [7, 12],
+    strokes: [10, 16],
     tolerance: 14,
     toleranceEnd: 11,
     motifs: [
@@ -66,7 +66,7 @@ export const BANDS: Record<Band, BandSpec> = {
     styles: ['khaleeji', 'arabic', 'indian', 'free'],
     regionCapacity: { palm: 3, thumb: 2, index: 2, middle: 2, ring: 2, pinky: 2, wrist: 2 },
     minMotifs: 3,
-    difficultyWindow: [280, Infinity],
+    difficultyWindow: [300, Infinity],
   },
 };
 
@@ -83,7 +83,7 @@ export function bandForLevel(n: number): BandSpec {
 /** Onboarding: the first levels keep the full easy tolerance. */
 export const ONBOARDING_LEVELS = 3;
 /** Onboarding levels aim below the rest of the easy band so the difficulty sort keeps them first. */
-export const ONBOARDING_WINDOW: [number, number] = [0, 65];
+export const ONBOARDING_WINDOW: [number, number] = [0, 70];
 
 export function difficultyWindowForLevel(n: number): [number, number] {
   return n <= ONBOARDING_LEVELS ? ONBOARDING_WINDOW : bandForLevel(n).difficultyWindow;
