@@ -85,7 +85,6 @@ Codemagic job, so it never touches a computer or GitHub.
    - Tick the declarations → **Create app**.
 2. On the app's **Dashboard**, open **Set up your app** and complete each task. Suggested answers for this version:
    - **Privacy policy:** `https://saad2582-afk.github.io/henna-night/privacy.html`.
-     First ask Claude to put your contact email into that page; it currently shows a placeholder.
    - **App access:** All functionality is available without special access.
    - **Ads:** **No**, the app does not contain ads. The grey "AD (stub)" screens are placeholders.
      Change this answer when a real ad network is added.
