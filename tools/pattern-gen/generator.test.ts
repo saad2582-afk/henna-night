@@ -91,7 +91,7 @@ describe('shipped levels.json', () => {
     expect(m.medium).toBeLessThan(m.hard);
   });
 
-  it('neighbouring levels never share a main motif or the same set of motifs', () => {
+  it('neighbouring levels never look alike (same style, or same main motif / motif set)', () => {
     for (let i = 1; i < levels.length; i++) {
       if (levels[i].band !== levels[i - 1].band) continue;
       expect(looksAlike(levels[i], levels[i - 1]), `levels ${i} and ${i + 1}`).toBe(false);
@@ -101,7 +101,9 @@ describe('shipped levels.json', () => {
   it('each band uses a variety of motifs', () => {
     for (const b of ['easy', 'medium', 'hard'] as const) {
       const ls = levels.filter((l) => l.band === b);
-      expect(new Set(ls.map((l) => l.motifs[0])).size).toBeGreaterThanOrEqual(5);
+      // Distinct looks: design style + main motif.
+      expect(new Set(ls.map((l) => `${l.style}/${l.motifs[0]}`)).size).toBeGreaterThanOrEqual(6);
+      expect(new Set(ls.map((l) => l.style)).size).toBeGreaterThanOrEqual(BANDS[b].styles.filter((x, i, a) => a.indexOf(x) === i).length);
       expect(new Set(ls.flatMap((l) => l.motifs)).size).toBeGreaterThanOrEqual(Math.min(8, BANDS[b].motifs.length));
     }
   });

@@ -27,6 +27,12 @@ export interface MotifContext {
   tolerance: number;
   /** Most strokes this motif may produce. */
   maxStrokes: number;
+  /** Design styles (C3): where to centre the motif instead of a random spot. */
+  anchor?: Point;
+  /** Design styles (C3): size multiplier for flowers, leaves, paisleys and swirls. */
+  scale?: number;
+  /** Design styles (C3): a vine runs the whole axis, end to end (the Arabic trail). */
+  fullSpan?: boolean;
 }
 
 export type MotifFn = (ctx: MotifContext) => Stroke[] | null;
@@ -91,8 +97,12 @@ function axisRange(f: Frame, tol: number): [number, number] {
 const dir = (a: number): Point => [Math.cos(a), Math.sin(a)];
 const add = (p: Point, q: Point, k = 1): Point => [p[0] + q[0] * k, p[1] + q[1] * k];
 
-/** A random point inside the region polygon kept `inset` away from the axis ends / sides (palm/wrist). */
-function randomCentre(f: Frame, rng: Rng, inset: number, tol: number): Point | null {
+/**
+ * A random point inside the region kept `inset` away from the axis ends / sides
+ * (palm/wrist), or the requested anchor with a little jitter.
+ */
+function randomCentre(f: Frame, rng: Rng, inset: number, tol: number, anchor?: Point): Point | null {
+  if (anchor) return [anchor[0] + randRange(rng, -8, 8), anchor[1] + randRange(rng, -8, 8)];
   const sLo = inset + tol;
   const sHi = f.len - inset - tol;
   const tLim = f.halfWidth - inset - tol;
@@ -102,11 +112,11 @@ function randomCentre(f: Frame, rng: Rng, inset: number, tol: number): Point | n
 
 // ---------- motifs ----------
 
-export const vine: MotifFn = ({ rng, region, tolerance: tol }) => {
+export const vine: MotifFn = ({ rng, region, tolerance: tol, fullSpan }) => {
   const f = frameOf(region);
-  const [r0, r1] = axisRange(f, tol);
+  const [r0, r1] = fullSpan ? [0, f.len] : axisRange(f, tol);
   const span = r1 - r0;
-  const length = span * randRange(rng, 0.7, 1);
+  const length = fullSpan ? span : span * randRange(rng, 0.7, 1);
   const s0 = r0 + rng() * (span - length);
   const avail = f.halfWidth - tol - SAFETY;
   if (avail < 8) return null;
@@ -224,14 +234,14 @@ export const dotRow: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => 
   return strokes;
 };
 
-export const petalFlower: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
+export const petalFlower: MotifFn = ({ rng, region, tolerance: tol, maxStrokes, anchor, scale = 1 }) => {
   const ks = [3, 4, 5].filter((k) => k <= maxStrokes);
   if (ks.length === 0) return null;
   const k = pick(rng, ks);
   const f = frameOf(region);
   const r0 = tol / Math.sin(Math.PI / k) + randRange(rng, 8, 14);
-  const a = randRange(rng, 80, 140);
-  const c = randomCentre(f, rng, r0 + a + SAFETY, 0);
+  const a = randRange(rng, 80, 140) * scale;
+  const c = randomCentre(f, rng, r0 + a + SAFETY, 0, anchor);
   if (!c) return null;
   const phi0 = rng() * Math.PI * 2;
   const cw = rng() < 0.5;
@@ -264,10 +274,10 @@ function cubic(p0: Point, p1: Point, p2: Point, p3: Point, n: number, out: Point
   }
 }
 
-export const paisley: MotifFn = ({ rng, region, tolerance: tol }) => {
+export const paisley: MotifFn = ({ rng, region, tolerance: tol, anchor, scale = 1 }) => {
   const f = frameOf(region);
-  const R = randRange(rng, region.name === 'wrist' ? 34 : 52, region.name === 'wrist' ? 40 : 66);
-  const c = randomCentre(f, rng, 2.4 * R + SAFETY, tol);
+  const R = randRange(rng, region.name === 'wrist' ? 34 : 52, region.name === 'wrist' ? 40 : 66) * scale;
+  const c = randomCentre(f, rng, 2.4 * R + SAFETY, tol, anchor);
   if (!c) return null;
   const rot = rng() * Math.PI * 2;
   const mirror = rng() < 0.5 ? -1 : 1;
@@ -298,11 +308,11 @@ export const paisley: MotifFn = ({ rng, region, tolerance: tol }) => {
   return [pts];
 };
 
-export const leafCluster: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
+export const leafCluster: MotifFn = ({ rng, region, tolerance: tol, maxStrokes, anchor, scale = 1 }) => {
   const maxN = Math.min(5, maxStrokes);
   if (maxN < 3) return null;
   const n = randInt(rng, 3, maxN);
-  const L = randRange(rng, region.name === 'wrist' ? 80 : 120, region.name === 'wrist' ? 90 : 160);
+  const L = randRange(rng, region.name === 'wrist' ? 80 : 120, region.name === 'wrist' ? 90 : 160) * scale;
   const f = frameOf(region);
   // Gap angle needed between neighbouring leaves outside the exemption radius.
   const gap = 2 * Math.asin(1 / SHARED_START_EXEMPT_FACTOR) + (8 * Math.PI) / 180;
@@ -311,7 +321,7 @@ export const leafCluster: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }
   const W = L * wl;
   const halfAngle = Math.atan(Math.PI * wl);
   const spacing = 2 * halfAngle + gap;
-  const base = randomCentre(f, rng, L + SAFETY, tol);
+  const base = randomCentre(f, rng, L + SAFETY, tol, anchor);
   if (!base) return null;
   const mid = rng() * Math.PI * 2;
   const first = mid - ((n - 1) * spacing) / 2;
@@ -334,10 +344,10 @@ export const leafCluster: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }
   return strokes;
 };
 
-export const mandalaRing: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
+export const mandalaRing: MotifFn = ({ rng, region, tolerance: tol, maxStrokes, anchor, scale = 1 }) => {
   const f = frameOf(region);
   const gap = 2 * tol + 8;
-  const R1 = randRange(rng, tol < 16 ? 48 : 70, tol < 16 ? 70 : 100);
+  const R1 = randRange(rng, tol < 16 ? 48 : 70, tol < 16 ? 70 : 100) * scale;
   // Up to three concentric rings while the whole mandala still fits the palm.
   const maxRings = tol < 16 ? 3 : 2;
   let rings = randInt(rng, 1, maxRings);
@@ -353,7 +363,7 @@ export const mandalaRing: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }
     const slot = (2 * Math.PI * Rs) / n;
     const chord = Math.min(slot - gap, 64);
     const outer = Rs + chord / 2;
-    const c = randomCentre(f, rng, outer + SAFETY, 0);
+    const c = randomCentre(f, rng, outer + SAFETY, 0, anchor);
     if (!c) continue;
     const phi0 = rng() * Math.PI * 2;
     const strokes: Stroke[] = [];
@@ -456,12 +466,12 @@ export const loopChain: MotifFn = ({ rng, region, tolerance: tol }) => {
 };
 
 /** Diamond lattice on the palm, drawn as one continuous stroke. */
-export const lattice: MotifFn = ({ rng, region, tolerance: tol }) => {
+export const lattice: MotifFn = ({ rng, region, tolerance: tol, anchor }) => {
   const f = frameOf(region);
   const n = 3;
   const S = randRange(rng, 104, 120);
   if (S / n < 2 * tol) return null;
-  const c = randomCentre(f, rng, (S / 2) * Math.SQRT2 + SAFETY, tol);
+  const c = randomCentre(f, rng, (S / 2) * Math.SQRT2 + SAFETY, tol, anchor);
   if (!c) return null;
   const rot = Math.PI / 4 + randRange(rng, -0.2, 0.2);
   const cs = Math.cos(rot);
@@ -528,13 +538,13 @@ export const wristCuff: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) 
 };
 
 /** Large open swirl with a tail. */
-export const swirl: MotifFn = ({ rng, region, tolerance: tol }) => {
+export const swirl: MotifFn = ({ rng, region, tolerance: tol, anchor, scale = 1 }) => {
   const f = frameOf(region);
   const maxR = region.name === 'palm' ? 70 : f.halfWidth - tol - SAFETY;
-  const R = Math.min(maxR, randRange(rng, 40, 70));
+  const R = Math.min(maxR, randRange(rng, 40, 70) * scale);
   if (R < 28) return null;
   const tail = randRange(rng, 0.8, 1.4) * R;
-  const c = randomCentre(f, rng, R + tail * 0.5 + SAFETY, tol);
+  const c = randomCentre(f, rng, R + tail * 0.5 + SAFETY, tol, anchor);
   if (!c) return null;
   const cw = rng() < 0.5;
   const rot = rng() * Math.PI * 2;
