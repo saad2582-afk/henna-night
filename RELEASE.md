@@ -193,9 +193,3 @@ After the first manual upload, Codemagic can push each new Android build to inte
 
 Screenshots: take them on your phones while playing (Play needs at least 2 phone screenshots; the App Store
 needs 6.7"/6.9" iPhone screenshots for a public release, but not for TestFlight).
-
-## Known limitation
-
-On the native apps, **Share** currently sends text only. Sharing the PNG card natively needs the
-`@capacitor/filesystem` plugin, which isn't on the brief's allowed dependency list yet. In the phone *browser*
-version, Share already sends the image.

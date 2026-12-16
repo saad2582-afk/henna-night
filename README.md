@@ -47,3 +47,4 @@ Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, 
 6. The `unlock_bonus` pattern ships in `levels.json` as `bonus` (id 100), generated as a medium level from seed + 999.
 7. **Trackpad-style tracing (playtest feedback).** The player can touch anywhere and drag: the ink starts on the start dot and copies the finger's movement 1:1, so the finger never covers the path. This replaces the §3 rule that ignores touches starting more than 2 × tolerance from the dot. A ring marks the ink tip.
 8. **Higher-contrast guide (playtest feedback).** The dotted guide, arrow and start-dot outline are dark henna brown (`#5A2410`) instead of light cream, and the faint goal pattern is at alpha 0.22 instead of 0.15.
+9. **`@capacitor/filesystem` added (owner approved).** Native apps save the result card to the app's cache and pass the file to the system share sheet, so Share sends the PNG natively as it does in the browser.
