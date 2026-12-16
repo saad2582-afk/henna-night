@@ -18,6 +18,8 @@ export interface Level {
   difficulty: number;
   /** Motifs used, main motif first (generator bookkeeping). */
   motifs?: string[];
+  /** Design style (generator bookkeeping). */
+  style?: string;
   strokes: Stroke[];
 }
 

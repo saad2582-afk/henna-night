@@ -42,6 +42,26 @@ export class Progress {
     return id === 1 || this.stars(id - 1) > 0;
   }
 
+  /** Stars across the journey levels and the bonus. */
+  totalStars(): number {
+    let n = 0;
+    for (const v of Object.values(this.data.bestStars)) n += v;
+    return n;
+  }
+
+  /** Journey levels passed so far. */
+  levelsPassed(): number {
+    let n = 0;
+    for (let id = 1; id <= LEVEL_COUNT; id++) if (this.stars(id) > 0) n++;
+    return n;
+  }
+
+  /** The first journey level not passed yet, or null when all are done. */
+  nextLevel(): number | null {
+    for (let id = 1; id <= LEVEL_COUNT; id++) if (this.stars(id) === 0) return id;
+    return null;
+  }
+
   /** The bonus is offered (behind a rewarded ad) once level 10 is passed. */
   isBonusOffered(): boolean {
     return this.stars(BONUS_AFTER_LEVEL) > 0;

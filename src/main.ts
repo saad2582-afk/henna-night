@@ -1,3 +1,7 @@
+import '@fontsource/el-messiri/latin-500.css';
+import '@fontsource/el-messiri/latin-700.css';
+import '@fontsource/el-messiri/arabic-500.css';
+import '@fontsource/el-messiri/arabic-700.css';
 import './style.css';
 import { App } from './app.ts';
 
