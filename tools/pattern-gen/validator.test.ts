@@ -15,7 +15,7 @@ const wave = (x0: number, y0: number, len: number, amp: number): Point[] =>
 
 const stroke = (id: string, points: Point[]): StrokeData => ({ id, region: 'palm', points });
 
-/** A hand-made easy level that passes every rule: two long waves across the palm. */
+/** A hand-made easy level that passes every rule: two long waves across the palm and a line on the middle finger. */
 function goodLevel(): LevelData {
   return {
     id: 1,
@@ -24,7 +24,7 @@ function goodLevel(): LevelData {
     difficulty: 0,
     style: 'free',
     motifs: ['vine'],
-    strokes: [stroke('s1', wave(420, 1130, 380, 25)), stroke('s2', wave(440, 1290, 360, 25))],
+    strokes: [stroke('s1', wave(420, 1130, 380, 25)), stroke('s2', wave(440, 1290, 360, 25)), stroke('s3', seg(564, 600, 564, 850))],
   };
 }
 

@@ -1,4 +1,28 @@
 // Synthesised sound effects (Web Audio API): no audio files.
+import { Capacitor } from '@capacitor/core';
+
+/**
+ * Owner decision: sound plays even when the iPhone's Ring/Silent switch is on
+ * silent; players turn it down with the volume buttons or the in-game toggle.
+ * - Safari (iOS 16.4+): the Audio Session API's "playback" type ignores the switch.
+ *   Safari offers no type that both ignores the switch and mixes with other apps'
+ *   audio, so a podcast or music playing in the background pauses while the game
+ *   makes sound.
+ * - Native iOS app: AppDelegate.swift sets the app's audio session to .playback
+ *   with .mixWithOthers, so the switch is ignored and other audio keeps playing.
+ */
+function preferPlaybackSession(): void {
+  if (Capacitor.isNativePlatform()) return;
+  const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session) {
+    try {
+      session.type = 'playback';
+    } catch {
+      /* unsupported value: keep the default */
+    }
+  }
+}
+
 export class Sfx {
   enabled = true;
   private ctx: AudioContext | null = null;
@@ -11,6 +35,7 @@ export class Sfx {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       return;
     }
+    preferPlaybackSession();
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return;
     this.ctx = new Ctor();
