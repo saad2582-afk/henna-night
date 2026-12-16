@@ -30,3 +30,5 @@ A henna-tracing mobile game: plain TypeScript + Canvas 2D, Vite, Vitest, Capacit
 4. **Petal flowers** draw k ∈ {3, 4, 5} rose lobes (`r = a·cos(kθ)`) whose tips sit on a small ring, so petals don't overlap at the centre.
 5. **Difficulty windows** per band (easy ≤ 120, medium 120–280, hard ≥ 280): within its 50 tries, the generator prefers a valid level inside its band's window, so the band means rise clearly.
 6. The `unlock_bonus` pattern ships in `levels.json` as `bonus` (id 100), generated as a medium level from seed + 999.
+7. **Trackpad-style tracing (playtest feedback).** The player can touch anywhere and drag: the ink starts on the start dot and copies the finger's movement 1:1, so the finger never covers the path. This replaces the §3 rule that ignores touches starting more than 2 × tolerance from the dot. A ring marks the ink tip.
+8. **Higher-contrast guide (playtest feedback).** The dotted guide, arrow and start-dot outline are dark henna brown (`#5A2410`) instead of light cream, and the faint goal pattern is at alpha 0.22 instead of 0.15.

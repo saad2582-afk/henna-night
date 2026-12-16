@@ -6,7 +6,7 @@
   "bonus_locked": "Bonus pattern: watch an ad to unlock",
   "ad": "Ad",
   "hint": "Hint",
-  "trace_from_dot": "Trace from the glowing dot",
+  "trace_from_dot": "Touch anywhere and drag to trace from the dot",
   "stroke_progress": "Stroke {i} of {n}",
   "pass_title": "Beautiful!",
   "fail_title": "Almost there",

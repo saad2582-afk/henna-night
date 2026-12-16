@@ -34,6 +34,8 @@ const HINT_MS = 2000;
 const MIN_TRACE_PX = 12;
 
 const STAR_Y = 250;
+/** Dark henna brown for the guide, arrow and dot outline (contrast on light skin). */
+const GUIDE = '#5A2410';
 
 export class App {
   private readonly vp: Viewport;
@@ -52,7 +54,9 @@ export class App {
   private revealStart = 0;
   private failStart = 0;
   private hintStart: number | null = null;
-  private shakeUntil = 0;
+  /** Relative tracing: finger position at touch-down and the ink point it maps to. */
+  private grabFinger: Point = [0, 0];
+  private grabInk: Point = [0, 0];
   private starsPlayed = 0;
   private activePointer: number | null = null;
   private liveFlags: boolean[] = [];
@@ -354,13 +358,15 @@ export class App {
     c.addEventListener('pointerdown', (e) => {
       this.sfx.unlock();
       if (this.mode !== 'trace' || !this.session || this.activePointer !== null) return;
-      const p = this.vp.toLogical(e.clientX, e.clientY);
-      if (this.session.begin(p)) {
+      // Touch anywhere: the ink starts on the start dot and follows the finger's
+      // movement 1:1 (like a trackpad), so the finger never hides the path.
+      const start = this.session.currentTarget![0];
+      if (this.session.begin(start)) {
         this.activePointer = e.pointerId;
         c.setPointerCapture(e.pointerId);
-        this.liveFlags = [this.session.isOnPath(p)];
-      } else {
-        this.shakeUntil = performance.now() + 400;
+        this.grabFinger = this.vp.toLogical(e.clientX, e.clientY);
+        this.grabInk = start;
+        this.liveFlags = [true];
       }
     });
     c.addEventListener('pointermove', (e) => {
@@ -368,7 +374,8 @@ export class App {
       const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       const now = performance.now();
       for (const ev of events.length ? events : [e]) {
-        const p = this.vp.toLogical(ev.clientX, ev.clientY);
+        const f = this.vp.toLogical(ev.clientX, ev.clientY);
+        const p: Point = [this.grabInk[0] + f[0] - this.grabFinger[0], this.grabInk[1] + f[1] - this.grabFinger[1]];
         const on = this.session.move(p);
         if (on === null) continue;
         this.liveFlags.push(on);
@@ -417,7 +424,7 @@ export class App {
     let inkColor = PASTE;
     let glow = 0;
     let inkAlpha = 1;
-    let faint = 0.15;
+    let faint = 0.22;
     let rt = 0;
     if (this.mode === 'reveal' || this.mode === 'result') {
       rt = this.mode === 'result' ? REVEAL_END : (now - this.revealStart) / 1000;
@@ -440,7 +447,9 @@ export class App {
       const tgt = s.currentTarget!;
       this.drawGuide(tgt, now);
       if (this.hintStart !== null) this.drawHintDot(tgt, now);
-      this.drawLiveInk(s.liveInk);
+      const live = s.liveInk;
+      this.drawLiveInk(live);
+      this.drawNib(live);
     }
     this.sparkles.draw(ctx, now);
 
@@ -462,8 +471,10 @@ export class App {
   private drawGuide(tgt: Point[], now: number): void {
     const ctx = this.vp.ctx;
     ctx.save();
-    ctx.setLineDash([1, 16]);
-    strokeLine(ctx, tgt, '#FFF6E5', 9, 0.6);
+    // Dark dotted guide with a light halo: readable on the light skin.
+    strokeLine(ctx, tgt, '#FFF6E5', 16, 0.35);
+    ctx.setLineDash([1, 17]);
+    strokeLine(ctx, tgt, GUIDE, 11, 0.9);
     ctx.restore();
 
     // Direction arrow a little way along the stroke.
@@ -476,19 +487,17 @@ export class App {
     ctx.save();
     ctx.translate(b[0], b[1]);
     ctx.rotate(ang);
-    ctx.fillStyle = 'rgba(255,246,229,0.85)';
+    ctx.fillStyle = GUIDE;
     ctx.beginPath();
-    ctx.moveTo(10, 0);
-    ctx.lineTo(-6, -8);
-    ctx.lineTo(-6, 8);
+    ctx.moveTo(14, 0);
+    ctx.lineTo(-8, -11);
+    ctx.lineTo(-8, 11);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
-    // Pulsing start dot (radius 22), shaking gently after a touch too far away.
-    const [sx0, sy] = tgt[0];
-    const shake = now < this.shakeUntil ? Math.sin(now / 22) * 7 * ((this.shakeUntil - now) / 400) : 0;
-    const sx = sx0 + shake;
+    // Pulsing start dot (radius 22).
+    const [sx, sy] = tgt[0];
     const pulse = (Math.sin(now / 260) + 1) / 2;
     if (!this.session!.isRecording) {
       ctx.globalAlpha = 0.35 * (1 - pulse);
@@ -502,8 +511,28 @@ export class App {
     ctx.beginPath();
     ctx.arc(sx, sy, 22, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = GUIDE;
+    ctx.stroke();
+    ctx.lineWidth = 3;
     ctx.strokeStyle = '#FFF6E5';
+    ctx.beginPath();
+    ctx.arc(sx, sy, 13, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  /** Ring at the ink tip while tracing, so the player sees where the "pen" is. */
+  private drawNib(pts: Point[]): void {
+    const p = pts[pts.length - 1];
+    if (!p) return;
+    const ctx = this.vp.ctx;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = '#FFF6E5';
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 20, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = GUIDE;
     ctx.stroke();
   }
 
