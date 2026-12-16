@@ -28,6 +28,22 @@ A henna-tracing mobile game: plain TypeScript + Canvas 2D, Vite, Vitest, Capacit
 Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, JDK 21, Android target SDK 36
 (min 24), iOS 15+, Swift Package Manager (no CocoaPods).
 
+## Feel and retention (milestone M6)
+
+Goal: a player who finishes one design wants the next one, and has a reason to come back tomorrow.
+
+- **Flow while tracing.** Staying on the line fills a hidden flow meter: sparkles grow, the pen tip glows gold and the tracing notes climb a pentatonic scale. Slipping off drops it.
+- **Stroke grades.** Each stroke gets an instant Perfect / Great / Good / Wobbly pop-up (the star cut-offs: 90 / 75 / 60%), its own sound and haptic, and a "Perfect ×N" chain. The HUD shows one segment per stroke coloured by grade.
+- **Bigger reveal.** Stars pop one at a time with confetti, the accuracy counts up; a tap skips it.
+- **Result screen.** Headline by stars, "New best!", the streak, a near-miss line ("Just 3% more for 3 stars") with a retry button, and a bar that fills toward the next ink.
+- **Ink colours** (`src/game/inks.ts`): eight inks unlocked by total stars (0, 6, 15, 26, 38, 52, 68, 85). The first unlock lands after two levels.
+- **Daily design + streak** (`src/game/daily.ts`, `src/game/meta.ts`): a new generated pattern each calendar day, a streak for finishing any design each day, and a daily gift of free hints on a 7-day cycle. Free hints are used before the rewarded-ad hint. Missing a day resets the streak but nothing else; the countdown is the real time to local midnight.
+- **Endless designs.** After level 30 the game generates new patterns on the device instead of showing "coming soon". The app bundles `tools/pattern-gen` for this (about 50 ms per design; every design passes the same validator, see `daily.test.ts`).
+- **Screens.** A new player starts straight in level 1. Home has one big Continue button, the daily design, streak and ink goal; Levels shows a preview of every design by chapter; Inks is the collection.
+- **Look.** Night-sky theme with twinkling stars and lantern glow, the El Messiri typeface (Latin + Arabic, bundled via `@fontsource/el-messiri`), SVG icons instead of emoji.
+
+Not changed: scoring, tolerances, the 30 levels, ad placements (interstitials stay on journey levels only; daily and endless designs show none).
+
 ## Content tool (milestone M0)
 
 - `src/content/hand.ts`: the hand outline polygon (82 points) and its regions (`palm`, `thumb`, `index`, `middle`, `ring`, `pinky`, `wrist`).

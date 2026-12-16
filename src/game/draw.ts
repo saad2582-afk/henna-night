@@ -1,6 +1,9 @@
 // Drawing primitives shared by the game renderer and the result card.
 import { HAND_OUTLINE, SKIN_FILL, SKIN_OUTLINE } from '../content/hand.ts';
 import type { Point } from './geometry.ts';
+import { inkPaint, type Ink } from './inks.ts';
+
+export const FONT = '"El Messiri", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif';
 
 export const PASTE = '#4A3B1F';
 export const HENNA = '#8B3A1A';
@@ -42,7 +45,7 @@ export function tracePolyline(ctx: CanvasRenderingContext2D, pts: readonly Point
   for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
 }
 
-export function strokeLine(ctx: CanvasRenderingContext2D, pts: readonly Point[], color: string, width: number, alpha = 1): void {
+export function strokeLine(ctx: CanvasRenderingContext2D, pts: readonly Point[], color: string | CanvasGradient, width: number, alpha = 1): void {
   if (pts.length === 0) return;
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color;
@@ -54,22 +57,41 @@ export function strokeLine(ctx: CanvasRenderingContext2D, pts: readonly Point[],
   ctx.globalAlpha = 1;
 }
 
-/** Henna ink with an optional soft glow underneath (the "drying" look). */
-export function drawInk(ctx: CanvasRenderingContext2D, pts: readonly Point[], color: string, alpha: number, glow: number): void {
+/**
+ * Ink in the player's chosen colour. `dry` runs 0 → 1 as wet paste turns into
+ * the dried ink; `glow` adds the soft halo in the ink's own colours.
+ */
+export function drawInkStyled(ctx: CanvasRenderingContext2D, pts: readonly Point[], ink: Ink, dry: number, alpha: number, glow: number): void {
   if (glow > 0) {
-    strokeLine(ctx, pts, '#D9773A', INK_WIDTH * 2.4, 0.18 * glow * alpha);
-    strokeLine(ctx, pts, '#C0582A', INK_WIDTH * 1.6, 0.22 * glow * alpha);
+    strokeLine(ctx, pts, ink.glow[0], INK_WIDTH * 2.4, 0.18 * glow * alpha);
+    strokeLine(ctx, pts, ink.glow[1], INK_WIDTH * 1.6, 0.22 * glow * alpha);
   }
-  strokeLine(ctx, pts, color, INK_WIDTH, alpha);
-  if (glow > 0) strokeLine(ctx, pts, '#E39A63', INK_WIDTH * 0.35, 0.35 * glow * alpha);
+  if (dry > 0) strokeLine(ctx, pts, inkPaint(ctx, ink), INK_WIDTH, alpha);
+  if (dry < 1) strokeLine(ctx, pts, PASTE, INK_WIDTH, alpha * (1 - dry));
+  if (glow > 0) strokeLine(ctx, pts, ink.glow[2], INK_WIDTH * 0.35, 0.35 * glow * alpha);
 }
 
-export function lerpColor(a: string, b: string, f: number): string {
-  const pa = parseInt(a.slice(1), 16);
-  const pb = parseInt(b.slice(1), 16);
-  const ch = (p: number, s: number) => (p >> s) & 255;
-  const mix = (s: number) => Math.round(ch(pa, s) + (ch(pb, s) - ch(pa, s)) * f);
-  return `rgb(${mix(16)},${mix(8)},${mix(0)})`;
+/** Small preview of a design on the hand (level select, home cards). */
+export function drawThumb(canvas: HTMLCanvasElement, strokes: readonly (readonly Point[])[], ink: Ink, alpha: number): void {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.clientWidth || 80;
+  const h = canvas.clientHeight || 110;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  const c = canvas.getContext('2d');
+  if (!c) return;
+  // Hand spans x 207–873, y 381–1708.
+  const k = Math.min(canvas.width / 720, canvas.height / 1380);
+  c.setTransform(k, 0, 0, k, canvas.width / 2 - 540 * k, canvas.height / 2 - 1045 * k);
+  const p = getHandPath();
+  c.fillStyle = SKIN_FILL;
+  c.fill(p);
+  c.lineWidth = 8;
+  c.lineJoin = 'round';
+  c.strokeStyle = SKIN_OUTLINE;
+  c.stroke(p);
+  const paint = inkPaint(c, ink);
+  for (const s of strokes) strokeLine(c, s, paint, 20, alpha);
 }
 
 export function drawStar(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, filled: boolean): void {
