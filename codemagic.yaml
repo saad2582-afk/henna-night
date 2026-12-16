@@ -1,0 +1,142 @@
+# Store builds for Henna Night (milestone M4).
+#
+# Pushing a git tag like v0.1.0 starts both workflows:
+#   android-release → signed Android App Bundle (.aab), downloadable from the build page
+#   ios-release     → signed .ipa, uploaded to App Store Connect and TestFlight
+#
+# One-time setup in the Codemagic web UI is described step by step in RELEASE.md.
+# The names below in <angle brackets> must match what you create there:
+#   henna_night_upload   Android keystore reference   (Team settings → Code signing identities → Android keystores)
+#   henna_night_asc      App Store Connect API key    (Team settings → Team integrations → Developer Portal)
+#   keystore_setup       environment variable group holding KEYSTORE_PASSWORD (only for the one-time keystore job)
+
+definitions:
+  tag_trigger: &tag_trigger
+    events:
+      - tag
+    tag_patterns:
+      - pattern: 'v*'
+        include: true
+  web_build: &web_build
+    - name: Install dependencies
+      script: npm ci
+    - name: Unit tests
+      script: npm test
+    - name: Build web app
+      script: npm run build
+  version: &version
+    name: Version from tag
+    script: |
+      # v1.2.3 → 1.2.3; manual builds without a tag fall back to 0.1.0.
+      VERSION="${CM_TAG#v}"
+      if [ -z "$VERSION" ]; then VERSION="0.1.0"; fi
+      echo "VERSION=$VERSION" >> $CM_ENV
+      echo "Version $VERSION, build $BUILD_NUMBER"
+
+workflows:
+  # Run once, by hand ("Start new build"), to make the Android upload key without
+  # a computer. Download the .jks from the build's artifacts, then upload it under
+  # Code signing identities as "henna_night_upload" (RELEASE.md, part 2).
+  create-upload-keystore:
+    name: One-time - create Android upload keystore
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      groups:
+        - keystore_setup
+    scripts:
+      - name: Create keystore
+        script: |
+          android-keystore create \
+            --keystore henna-night-upload.jks \
+            --ks-pass "$KEYSTORE_PASSWORD" \
+            --ks-key-alias upload \
+            --ks-key-pass "$KEYSTORE_PASSWORD" \
+            --validity 10000 \
+            --common-name "Henna Night"
+    artifacts:
+      - henna-night-upload.jks
+
+  # Run once, by hand ("Start new build"), to make the Android upload key without
+  # a computer. Download the .jks from the build's artifacts, then upload it under
+  # Code signing identities as "henna_night_upload" (RELEASE.md, part 2).
+  create-upload-keystore:
+    name: One-time - create Android upload keystore
+    instance_type: mac_mini_m2
+    max_build_duration: 10
+    environment:
+      groups:
+        - keystore_setup
+    scripts:
+      - name: Create keystore
+        script: |
+          android-keystore create \
+            --keystore henna-night-upload.jks \
+            --ks-pass "$KEYSTORE_PASSWORD" \
+            --ks-key-alias upload \
+            --ks-key-pass "$KEYSTORE_PASSWORD" \
+            --validity 10000 \
+            --common-name "Henna Night"
+    artifacts:
+      - henna-night-upload.jks
+
+  android-release:
+    name: Android release (AAB)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    triggering: *tag_trigger
+    environment:
+      node: 24
+      java: 21
+      android_signing:
+        - henna_night_upload
+    scripts:
+      - *version
+      - *web_build
+      - name: Copy web app into the Android project
+        script: npx cap sync android
+      - name: Build signed App Bundle
+        script: |
+          cd android
+          ./gradlew bundleRelease -PversionCode=$BUILD_NUMBER -PversionName=$VERSION
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+    # After the first AAB has been uploaded to Google Play by hand, you can let
+    # Codemagic upload later builds to internal testing (see RELEASE.md, part 5):
+    # publishing:
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+
+  ios-release:
+    name: iOS release (TestFlight)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    triggering: *tag_trigger
+    integrations:
+      app_store_connect: henna_night_asc
+    environment:
+      node: 24
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.hennanight.app
+    scripts:
+      - *version
+      - *web_build
+      - name: Copy web app into the iOS project
+        script: npx cap sync ios
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build signed IPA
+        script: |
+          xcode-project build-ipa \
+            --project "ios/App/App.xcodeproj" \
+            --scheme "App" \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$BUILD_NUMBER MARKETING_VERSION=$VERSION"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true

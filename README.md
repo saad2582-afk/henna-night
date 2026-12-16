@@ -10,8 +10,23 @@ A henna-tracing mobile game: plain TypeScript + Canvas 2D, Vite, Vitest, Capacit
 | `npm test` | Unit tests: RNG, geometry, scoring, every validator rule, bots, generator determinism, the shipped levels. |
 | `npm run build` | Type-checks and builds the web app into `dist/`. |
 | `npm run dev` | Local dev server. |
+| `npx cap sync` | Copies the web build into the Android/iOS projects (needs Node ≥ 24). |
 
 `npm run gen` runs the TypeScript directly with Node's built-in type stripping (Node ≥ 22.18), so no extra tool is needed.
+
+## Store builds (milestone M4)
+
+- `capacitor.config.json`: app ID `com.hennanight.app` (placeholder), name "Henna Night", web assets from `dist/`.
+- `android/` and `ios/`: native projects (Capacitor 9), portrait only, iPhone only, release signing from Codemagic.
+  After changing web code, nothing needs doing by hand: CI runs `npx cap sync` before each store build.
+- `codemagic.yaml`: tag `v*` → signed Android App Bundle + signed iOS build uploaded to TestFlight; plus a one-off job
+  that creates the Android upload keystore.
+- **`RELEASE.md`: the step-by-step browser guide for the store accounts.**
+- `tools/icons/render.ts`: regenerates the app icons, splash screens and store graphics (`node tools/icons/render.ts`).
+- `public/privacy.html`: privacy policy page (served on GitHub Pages).
+
+Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, JDK 21, Android target SDK 36
+(min 24), iOS 15+, Swift Package Manager (no CocoaPods).
 
 ## Content tool (milestone M0)
 
