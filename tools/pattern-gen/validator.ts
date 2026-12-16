@@ -2,7 +2,8 @@
 import { HAND_OUTLINE } from '../../src/content/hand.ts';
 import { dist, insideMargin, polylineLength, type Point, type Polyline } from '../../src/game/geometry.ts';
 import { BANDS } from './bands.ts';
-import { CAREFUL_MIN, runBots, SLOPPY_MAX } from './bots.ts';
+import { accuracyPercent, isPass } from '../../src/game/scoring.ts';
+import { CAREFUL_MIN, runBots } from './bots.ts';
 import { SHARED_START_EXEMPT_FACTOR } from './motifs.ts';
 import type { LevelData } from './types.ts';
 
@@ -90,8 +91,9 @@ export function checkStrokeCount(level: LevelData): Failure[] {
 export function checkBots(level: LevelData): Failure[] {
   const { careful, sloppy } = runBots(level);
   const out: Failure[] = [];
-  if (careful < CAREFUL_MIN) out.push({ rule: 'bot', message: `careful bot ${(careful * 100).toFixed(1)}% < 90%` });
-  if (sloppy >= SLOPPY_MAX) out.push({ rule: 'bot', message: `sloppy bot ${(sloppy * 100).toFixed(1)}% ≥ 60%` });
+  // Same rounding the player sees: "≥ 90%" and "< 60%" as displayed.
+  if (accuracyPercent(careful) < CAREFUL_MIN * 100) out.push({ rule: 'bot', message: `careful bot ${(careful * 100).toFixed(1)}% < 90%` });
+  if (isPass(sloppy)) out.push({ rule: 'bot', message: `sloppy bot ${(sloppy * 100).toFixed(1)}% would pass (≥ 60%)` });
   return out;
 }
 

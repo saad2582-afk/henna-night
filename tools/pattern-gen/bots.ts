@@ -12,6 +12,7 @@
 // (it passes). 2.0 × tolerance is the smallest round value that fails clearly
 // (≈ 45–55%) while staying a "wobbly but trying" player. Careful stays 0.3.
 import { resample, type Point, type Polyline } from '../../src/game/geometry.ts';
+import { StrokeRecorder } from '../../src/game/input.ts';
 import { levelAccuracy, scoreStroke } from '../../src/game/scoring.ts';
 import { deriveSeed, gaussian, mulberry32, type Rng } from './rng.ts';
 import type { LevelData } from './types.ts';
@@ -23,7 +24,6 @@ export const BOT_STEP = 3;
 export const RAMP_IN = 24;
 export const BOT_RUNS = 5;
 export const CAREFUL_MIN = 0.9;
-export const SLOPPY_MAX = 0.6;
 
 /** Simulated finger path for one target stroke. */
 export function botTrace(target: Polyline, sigma: number, rng: Rng): Point[] {
@@ -56,11 +56,19 @@ export function levelBotSeed(level: Pick<LevelData, 'strokes'>): number {
   return h >>> 0;
 }
 
+/** The game's input pipeline (4 px thinning + 3-point smoothing), so bots score exactly like players. */
+export function throughInput(path: Point[]): Point[] {
+  const rec = new StrokeRecorder();
+  rec.begin(path[0]);
+  for (const p of path.slice(1)) rec.add(p);
+  return rec.smoothed();
+}
+
 /** Accuracy of one bot run over a level (pure scoring, no game flow). */
 export function botRunAccuracy(level: Pick<LevelData, 'strokes' | 'tolerance'>, sigmaFactor: number, rng: Rng): number {
   const sigma = sigmaFactor * level.tolerance;
   const targets = level.strokes.map((s) => s.points);
-  const scores = targets.map((t) => scoreStroke(t, botTrace(t, sigma, rng), level.tolerance).score);
+  const scores = targets.map((t) => scoreStroke(t, throughInput(botTrace(t, sigma, rng)), level.tolerance).score);
   return levelAccuracy(targets, scores);
 }
 

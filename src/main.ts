@@ -1,11 +1,11 @@
-// Placeholder entry (M0). The game loop arrives in M1.
-import levels from './content/levels.json';
+import './style.css';
+import { App } from './app.ts';
 
+// Block browser gestures (scroll, pinch-zoom, pull-to-refresh, double-tap zoom) on the game.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
 const canvas = document.getElementById('game') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d');
-if (ctx) {
-  canvas.width = 360;
-  canvas.height = 120;
-  ctx.font = '20px system-ui, sans-serif';
-  ctx.fillText(`Henna Night: ${levels.levels.length} levels loaded`, 10, 60);
-}
+canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+void new App(canvas, document.getElementById('ui') as HTMLElement).start();
