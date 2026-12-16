@@ -341,12 +341,12 @@ export class App {
       this.ui.innerHTML = '';
       this.renderDebug();
       void this.progress.recordPass(id, s.stars);
-      analytics.track('level_complete', { level_id: id, accuracy: s.percent, stars: s.stars, duration_ms: duration });
+      analytics.track('level_complete', { level_id: id, accuracy: s.percent, stars: s.stars, duration_ms: duration, avg_error_px: Math.round(s.meanErrorPx * 10) / 10, tolerance: s.tolerance });
     } else {
       this.mode = 'fail';
       this.failStart = performance.now();
       this.sfx.fail();
-      analytics.track('level_fail', { level_id: id, accuracy: s.percent, duration_ms: duration });
+      analytics.track('level_fail', { level_id: id, accuracy: s.percent, duration_ms: duration, avg_error_px: Math.round(s.meanErrorPx * 10) / 10, tolerance: s.tolerance });
       this.showFail();
     }
   }

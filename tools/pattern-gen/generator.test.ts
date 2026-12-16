@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import levelsFile from '../../src/content/levels.json';
 import { REGION_ORDER } from '../../src/content/hand.ts';
-import { BANDS } from './bands.ts';
+import { BANDS, ONBOARDING_LEVELS, toleranceForLevel } from './bands.ts';
 import { difficulty } from './difficulty.ts';
 import { bandMeans, DEFAULT_SEED, generateAll, generateLevel, toJson } from './generator.ts';
 import type { LevelsFile } from './types.ts';
@@ -23,6 +23,15 @@ describe('generator', () => {
   }, 30_000);
 });
 
+describe('tolerance schedule', () => {
+  it('holds 28 for onboarding, then tightens to 11 by level 30', () => {
+    const t = Array.from({ length: 30 }, (_, i) => toleranceForLevel(i + 1));
+    expect(t.slice(0, 3)).toEqual([28, 28, 28]);
+    expect(t[29]).toBe(11);
+    for (let i = 1; i < 30; i++) expect(t[i]).toBeLessThanOrEqual(t[i - 1]);
+  });
+});
+
 describe('shipped levels.json', () => {
   const levels = shipped.levels;
 
@@ -34,8 +43,13 @@ describe('shipped levels.json', () => {
       const spec = BANDS[l.band];
       expect(l.id).toBeGreaterThanOrEqual(spec.levels[0]);
       expect(l.id).toBeLessThanOrEqual(spec.levels[1]);
-      expect(l.tolerance).toBe(spec.tolerance);
+      expect(l.tolerance).toBeLessThanOrEqual(spec.tolerance);
+      expect(l.tolerance).toBeGreaterThanOrEqual(spec.toleranceEnd);
     }
+  });
+
+  it('keeps the onboarding levels at the full easy tolerance', () => {
+    for (const l of levels.slice(0, ONBOARDING_LEVELS)) expect(l.tolerance).toBe(BANDS.easy.tolerance);
   });
 
   it('every level (and the bonus) passes every validator rule', () => {
