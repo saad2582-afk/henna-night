@@ -1,0 +1,13 @@
+{
+  "appId": "com.hennanight.app",
+  "appName": "Henna Night",
+  "webDir": "dist",
+  "backgroundColor": "#1E120C",
+  "android": {
+    "backgroundColor": "#1E120C"
+  },
+  "ios": {
+    "backgroundColor": "#1E120C",
+    "contentInset": "never"
+  }
+}
