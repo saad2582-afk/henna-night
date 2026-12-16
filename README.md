@@ -1,0 +1,32 @@
+# Henna Night – حنّاء
+
+A henna-tracing mobile game: plain TypeScript + Canvas 2D, Vite, Vitest, Capacitor.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run gen` | Generates `src/content/levels.json` (30 levels + bonus) with the seeded pattern generator in `tools/pattern-gen/`, validates every level, and prints the acceptance summary. |
+| `npm test` | Unit tests: RNG, geometry, scoring, every validator rule, bots, generator determinism, the shipped levels. |
+| `npm run build` | Type-checks and builds the web app into `dist/`. |
+| `npm run dev` | Local dev server. |
+
+`npm run gen` runs the TypeScript directly with Node's built-in type stripping (Node ≥ 22.18), so no extra tool is needed.
+
+## Content tool (milestone M0)
+
+- `src/content/hand.ts`: the hand outline polygon (82 points) and its regions (`palm`, `thumb`, `index`, `middle`, `ring`, `pinky`, `wrist`).
+- `tools/pattern-gen/rng.ts`: mulberry32 seeded RNG.
+- `tools/pattern-gen/motifs.ts`: `vine`, `dotRow`, `petalFlower`, `paisley`, `leafCluster`, `mandalaRing`, `fingerBand`.
+- `tools/pattern-gen/validator.ts`: the five §5.3 rules (margin, length, separation, stroke count, bot check).
+- `tools/pattern-gen/bots.ts`: the careful and sloppy bots.
+- `tools/pattern-gen/generator.ts`: composes, validates (up to 50 tries a level), orders by difficulty and exports.
+
+### Decisions made where the brief was silent or contradictory
+
+1. **Sloppy bot σ is 2.0 × tolerance, not 1.2 ×.** With the §3 scoring, a bot that wobbles with σ = 1.2 × tolerance keeps ≈ 60% of its points within tolerance (P(|N(0,1)| < 1/1.2) ≈ 0.595), and coverage adds a bit more. Measured sloppy scores were 65–85%, so it passes and no level could satisfy "sloppy < 60%". 2.0 × is the smallest round value that fails clearly. The careful bot stays at 0.3 ×. Both bots wobble smoothly (offsets every 80 px of stroke) and are averaged over 5 seeded runs per level, so the check is deterministic.
+2. **Small closed motifs are forgiving under §3 scoring.** A sloppy trace of a spiral dot, a narrow petal or a leaf still lands "near" the target, so the bot check rejects levels built only from them. Levels therefore mix them with long open strokes (vines, finger bands, the mandala circle).
+3. **Shared start points** (leaf clusters): the separation rule ignores points within 2.5 × tolerance of a start point that two strokes share.
+4. **Petal flowers** draw k ∈ {3, 4, 5} rose lobes (`r = a·cos(kθ)`) whose tips sit on a small ring, so petals don't overlap at the centre.
+5. **Difficulty windows** per band (easy ≤ 120, medium 120–280, hard ≥ 280): within its 50 tries, the generator prefers a valid level inside its band's window, so the band means rise clearly.
+6. The `unlock_bonus` pattern ships in `levels.json` as `bonus` (id 100), generated as a medium level from seed + 999.

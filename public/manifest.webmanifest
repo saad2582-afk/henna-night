@@ -1,0 +1,11 @@
+{
+  "name": "Henna Night – حنّاء",
+  "short_name": "Henna Night",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1E120C",
+  "theme_color": "#2B1A12",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
