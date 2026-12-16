@@ -13,14 +13,14 @@
   },
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
-    "@capacitor/cli": "^8.7.1",
+    "@capacitor/cli": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
   "engines": {
-    "node": ">=22.18"
+    "node": ">=24"
   },
   "dependencies": {
     "@capacitor/core": "^9.2.0",
