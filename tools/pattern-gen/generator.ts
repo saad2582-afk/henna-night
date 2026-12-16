@@ -1,7 +1,7 @@
 // Level generator (§5.2): seeded, deterministic, validated.
 import { REGION_ORDER, REGIONS, type RegionName } from '../../src/content/hand.ts';
 import { resample, type Point } from '../../src/game/geometry.ts';
-import { BAND_ORDER, BANDS, bandForLevel, type BandSpec } from './bands.ts';
+import { BAND_ORDER, BANDS, bandForLevel, difficultyWindowForLevel, toleranceForLevel, type BandSpec } from './bands.ts';
 import { difficulty } from './difficulty.ts';
 import { MOTIF_REGIONS, MOTIFS, type MotifName, type Stroke } from './motifs.ts';
 import { deriveSeed, mulberry32, pick, randInt, type Rng } from './rng.ts';
@@ -34,7 +34,7 @@ export function exportPoints(pts: Stroke): Point[] {
 }
 
 /** One unvalidated attempt at a level for a band. Returns null when the motifs did not add up. */
-export function composeLevel(rng: Rng, spec: BandSpec): Placed[] | null {
+export function composeLevel(rng: Rng, spec: BandSpec, tolerance = spec.tolerance): Placed[] | null {
   const [lo, hi] = spec.strokes;
   const target = randInt(rng, lo, hi);
   const used = new Set<RegionName>();
@@ -55,7 +55,7 @@ export function composeLevel(rng: Rng, spec: BandSpec): Placed[] | null {
     const stillNeeded = Math.max(placed.length === 0 && target >= 4 ? 1 : 0, spec.minMotifs - placed.length - 1);
     const budget = remaining - stillNeeded;
     if (budget < 1) break;
-    const strokes = MOTIFS[motif]({ rng, region: REGIONS[region], tolerance: spec.tolerance, maxStrokes: budget });
+    const strokes = MOTIFS[motif]({ rng, region: REGIONS[region], tolerance, maxStrokes: budget });
     if (!strokes || strokes.length === 0 || strokes.length > remaining) continue;
     placed.push({ motif, region, strokes });
     used.add(region);
@@ -86,20 +86,26 @@ export interface GenStats {
  * valid candidate inside the band's difficulty window, else the valid candidate
  * closest to it. Throws if no attempt validates.
  */
-export function generateLevel(band: Band, seed: number, stats?: GenStats): LevelData {
+export function generateLevel(
+  band: Band,
+  seed: number,
+  stats?: GenStats,
+  tolerance = BANDS[band].tolerance,
+  window: [number, number] = BANDS[band].difficultyWindow,
+): LevelData {
   const spec = BANDS[band];
-  const [wLo, wHi] = spec.difficultyWindow;
+  const [wLo, wHi] = window;
   const off = (d: number) => (d < wLo ? wLo - d : d > wHi ? d - wHi : 0);
   let best: LevelData | null = null;
   for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
     if (stats) stats.tries++;
     const rng = mulberry32(deriveSeed(seed, attempt));
-    const placed = composeLevel(rng, spec);
+    const placed = composeLevel(rng, spec, tolerance);
     if (!placed) {
       if (stats) stats.rejections.compose = (stats.rejections.compose ?? 0) + 1;
       continue;
     }
-    const level = toLevel(placed, band, spec.tolerance);
+    const level = toLevel(placed, band, tolerance);
     const failures = validateLevel(level);
     if (failures.length === 0) {
       if (off(level.difficulty) === 0) return level;
@@ -131,7 +137,7 @@ export function generateAll(seed = DEFAULT_SEED, stats?: GenStats): LevelsFile {
     const bandLevels: LevelData[] = [];
     for (let n = spec.levels[0]; n <= spec.levels[1]; n++) {
       if (bandForLevel(n).band !== band) throw new Error('band table mismatch');
-      bandLevels.push(generateLevel(band, deriveSeed(seed, n), stats));
+      bandLevels.push(generateLevel(band, deriveSeed(seed, n), stats, toleranceForLevel(n), difficultyWindowForLevel(n)));
     }
     bandLevels.sort((a, b) => a.difficulty - b.difficulty);
     for (const l of bandLevels) levels.push({ ...l, id: levels.length + 1 });

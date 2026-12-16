@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Point } from './geometry.ts';
-import { accuracyPercent, isPass, levelAccuracy, scoreStroke, starsFor } from './scoring.ts';
+import { accuracyPercent, FULL_CREDIT_FACTOR, isPass, levelAccuracy, pointCredit, scoreStroke, starsFor } from './scoring.ts';
 
 const line = (x0: number, y0: number, x1: number, y1: number): Point[] => [
   [x0, y0],
@@ -35,7 +35,7 @@ describe('scoreStroke', () => {
     const s = scoreStroke(target, half, 20);
     expect(s.precision).toBe(1);
     expect(s.coverage).toBeGreaterThan(0.5);
-    expect(s.coverage).toBeLessThan(0.56);
+    expect(s.coverage).toBeLessThan(0.55);
     expect(s.score).toBeCloseTo(0.6 * s.coverage + 0.4, 10);
   });
 
@@ -49,6 +49,25 @@ describe('scoreStroke', () => {
 
   it('a single-point tap near the start scores almost nothing', () => {
     expect(scoreStroke(curve, [curve[0]], 28).score).toBeLessThan(0.45);
+  });
+});
+
+describe('graded credit', () => {
+  it('is full near the line, falls linearly, and is zero at the tolerance', () => {
+    const tol = 20;
+    expect(pointCredit(0, tol)).toBe(1);
+    expect(pointCredit(FULL_CREDIT_FACTOR * tol, tol)).toBe(1);
+    expect(pointCredit(tol, tol)).toBe(0);
+    expect(pointCredit(tol * 2, tol)).toBe(0);
+    const mid = (FULL_CREDIT_FACTOR * tol + tol) / 2;
+    expect(pointCredit(mid, tol)).toBeCloseTo(0.5, 10);
+  });
+
+  it('a trace offset by half the tolerance scores well below 100%', () => {
+    const target = line(100, 500, 600, 500);
+    const s = scoreStroke(target, line(100, 510, 600, 510), 20).score;
+    expect(s).toBeGreaterThan(0.6);
+    expect(s).toBeLessThan(0.75);
   });
 });
 

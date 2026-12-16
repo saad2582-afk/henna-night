@@ -1,10 +1,10 @@
 // One play-through of a level: stroke order, the start-dot rule, scoring,
 // accuracy/stars and the "redo worst stroke" booster. Pure (no DOM), so the
 // headless bot-play tests drive exactly the code the game uses.
-import { dist, resample, type Point } from './geometry.ts';
+import { dist, polylineLength, resample, type Point } from './geometry.ts';
 import { StrokeRecorder } from './input.ts';
 import type { Level } from './levels.ts';
-import { accuracyPercent, isPass, levelAccuracy, scoreStroke, starsFor, type StrokeScore } from './scoring.ts';
+import { accuracyPercent, isPass, levelAccuracy, meanErrorPx, ON_PATH_FACTOR, scoreStroke, starsFor, type StrokeScore } from './scoring.ts';
 
 export type Phase = 'tracing' | 'finished';
 
@@ -69,7 +69,8 @@ export class LevelSession {
 
   isOnPath(p: Point): boolean {
     const probe = this.probe[this.current];
-    const t2 = this.tolerance * this.tolerance;
+    const r = ON_PATH_FACTOR * this.tolerance;
+    const t2 = r * r;
     for (const q of probe) {
       const dx = p[0] - q[0];
       const dy = p[1] - q[1];
@@ -107,6 +108,20 @@ export class LevelSession {
       this.targets,
       this.scores.map((s) => s?.score ?? 0),
     );
+  }
+
+  /** Length-weighted average distance of the ink from the pattern, in logical px. */
+  get meanErrorPx(): number {
+    let w = 0;
+    let sum = 0;
+    this.targets.forEach((t, i) => {
+      const ink = this.ink[i];
+      if (!ink) return;
+      const len = polylineLength(t);
+      w += len;
+      sum += len * meanErrorPx(t, ink);
+    });
+    return w === 0 ? 0 : sum / w;
   }
 
   get percent(): number {
