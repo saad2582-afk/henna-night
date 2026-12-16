@@ -216,7 +216,7 @@ Before building, get the latest code on that computer: `git pull`.
 
 **One-time setup**
 
-1. Install **Node.js 22.18 or newer** (LTS) from nodejs.org, **Git** from git-scm.com and **Android Studio** from
+1. Install **Node.js 24 or newer** (LTS) from nodejs.org, **Git** from git-scm.com and **Android Studio** from
    developer.android.com/studio. Android Studio brings the Java JDK and the Android SDK the build needs.
 2. Open Android Studio once and finish its setup wizard (standard install), which downloads the Android SDK.
 3. In **PowerShell**, get the code and open the Android project:
@@ -280,7 +280,7 @@ uses forward slashes. If it says the version code is already used, build again w
 **One-time setup**
 
 1. Install **Xcode** from the Mac App Store, open it once and let it install its components.
-   Install **Node.js 22.18 or newer** from nodejs.org. Git comes with Xcode.
+   Install **Node.js 24 or newer** from nodejs.org. Git comes with Xcode.
 2. Xcode → **Settings → Accounts → +** → **Apple ID**, and sign in with the Apple ID of your developer account.
 3. In Terminal:
    ```bash
