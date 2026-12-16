@@ -12,7 +12,12 @@ export type MotifName =
   | 'paisley'
   | 'leafCluster'
   | 'mandalaRing'
-  | 'fingerBand';
+  | 'fingerBand'
+  | 'fingertipCap'
+  | 'loopChain'
+  | 'lattice'
+  | 'wristCuff'
+  | 'swirl';
 
 export type Stroke = Point[];
 
@@ -35,6 +40,11 @@ export const MOTIF_REGIONS: Record<MotifName, RegionName[]> = {
   leafCluster: ['palm', 'wrist'],
   mandalaRing: ['palm'],
   fingerBand: ['thumb', 'index', 'middle', 'ring', 'pinky'],
+  fingertipCap: ['thumb', 'index', 'middle', 'ring', 'pinky'],
+  loopChain: ['index', 'middle', 'ring', 'pinky', 'wrist', 'palm'],
+  lattice: ['palm'],
+  wristCuff: ['wrist'],
+  swirl: ['palm', 'wrist', 'thumb'],
 };
 
 /** Gap kept between a motif and the hand edge on top of the tolerance. */
@@ -117,6 +127,8 @@ export const vine: MotifFn = ({ rng, region, tolerance: tol }) => {
   const phase = rng() < 0.5 ? 0 : Math.PI;
   const tOff = f.isFinger ? 0 : randRange(rng, -1, 1) * Math.max(0, avail - amp) * 0.5;
   const reverse = !f.isFinger && rng() < 0.5;
+  /** Leafy vine: almond leaves instead of round loops. */
+  const leafy = rng() < 0.5;
 
   // Loop positions at wave crests (|sin| = 1).
   const crestS: number[] = [];
@@ -137,11 +149,26 @@ export const vine: MotifFn = ({ rng, region, tolerance: tol }) => {
     const target = reverse ? loopList[loopList.length - 1 - li] : loopList[li];
     if (li < loopList.length && Math.abs(sl - target) < step / 2 + 1e-9) {
       li++;
-      // Small leaf loop on the outside of the crest, tangent to the vine.
       const side = Math.sign(Math.sin(k * sl + phase)) || 1;
+      const travel: Point = reverse ? [-f.u[0], -f.u[1]] : f.u;
+      if (leafy) {
+        // Almond leaf pointing outward and forward from the crest.
+        const out: Point = [f.v[0] * side, f.v[1] * side];
+        const dl: Point = [out[0] * 0.8 + travel[0] * 0.6, out[1] * 0.8 + travel[1] * 0.6];
+        const ln = Math.hypot(dl[0], dl[1]);
+        const d: Point = [dl[0] / ln, dl[1] / ln];
+        const nrm: Point = [-d[1], d[0]];
+        const L = 2 * loopR + 6;
+        const W = L * 0.3;
+        const m = 12;
+        for (let j = 1; j <= m; j++) pts.push(add(add(p, d, (j / m) * L), nrm, W * Math.sin((Math.PI * j) / m)));
+        for (let j = m - 1; j >= 1; j--) pts.push(add(add(p, d, (j / m) * L), nrm, -W * Math.sin((Math.PI * j) / m)));
+        pts.push(p);
+        continue;
+      }
+      // Small round loop on the outside of the crest, tangent to the vine.
       const c = add(p, f.v, side * loopR);
       const a0 = Math.atan2(p[1] - c[1], p[0] - c[0]);
-      const travel: Point = reverse ? [-f.u[0], -f.u[1]] : f.u;
       const tanPos: Point = [-Math.sin(a0), Math.cos(a0)];
       const sgn = tanPos[0] * travel[0] + tanPos[1] * travel[1] >= 0 ? 1 : -1;
       const n = 14;
@@ -185,10 +212,14 @@ export const dotRow: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => 
   const cw = rng() < 0.5;
   const rot = rng() * Math.PI * 2;
   const reverse = rng() < 0.5;
+  // Palm/wrist trails may bend into an arc.
+  const bend = f.isFinger ? 0 : randRange(rng, -1, 1) * Math.max(0, tLim - Math.abs(t));
   const strokes: Stroke[] = [];
   for (let i = 0; i < n; i++) {
-    const s = s0 + (reverse ? n - 1 - i : i) * spacing;
-    strokes.push(spiral(at(f, s, t), R, 1.75, rot, cw));
+    const j = reverse ? n - 1 - i : i;
+    const s = s0 + j * spacing;
+    const tb = t + bend * Math.sin((Math.PI * j) / Math.max(1, n - 1));
+    strokes.push(spiral(at(f, s, tb), R, 1.75, rot, cw));
   }
   return strokes;
 };
@@ -199,7 +230,7 @@ export const petalFlower: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }
   const k = pick(rng, ks);
   const f = frameOf(region);
   const r0 = tol / Math.sin(Math.PI / k) + randRange(rng, 8, 14);
-  const a = randRange(rng, 95, 135);
+  const a = randRange(rng, 80, 140);
   const c = randomCentre(f, rng, r0 + a + SAFETY, 0);
   if (!c) return null;
   const phi0 = rng() * Math.PI * 2;
@@ -305,35 +336,45 @@ export const leafCluster: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }
 
 export const mandalaRing: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
   const f = frameOf(region);
-  const Rc = randRange(rng, 70, 100);
-  const Rs = Rc + 2 * tol + 8;
+  const gap = 2 * tol + 8;
+  const R1 = randRange(rng, tol < 16 ? 48 : 70, tol < 16 ? 70 : 100);
+  // Up to three concentric rings while the whole mandala still fits the palm.
+  const maxRings = tol < 16 ? 3 : 2;
+  let rings = randInt(rng, 1, maxRings);
+  const centre = R1 - gap >= 14 && rng() < 0.6;
   const minChord = 42;
-  const maxByGeom = Math.floor((2 * Math.PI * Rs) / (minChord + 2 * tol + 8));
-  const maxN = Math.min(8, maxStrokes - 1, maxByGeom);
-  if (maxN < 6) return null;
-  const n = randInt(rng, 6, maxN);
-  const slot = (2 * Math.PI * Rs) / n;
-  const chord = Math.min(slot - 2 * tol - 8, 70);
-  const outer = Rs + chord / 2;
-  const c = randomCentre(f, rng, outer + SAFETY, 0);
-  if (!c) return null;
-  const phi0 = rng() * Math.PI * 2;
-  const strokes: Stroke[] = [];
-  const ring: Point[] = [];
-  for (let i = 0; i <= 96; i++) ring.push(add(c, dir(phi0 + (2 * Math.PI * i) / 96), Rc));
-  strokes.push(ring);
-  for (let i = 0; i < n; i++) {
-    const th = phi0 + (2 * Math.PI * i) / n;
-    const m = add(c, dir(th), Rs);
-    // Semicircle from one end of the chord, bulging outward, to the other.
-    const pts: Point[] = [];
-    for (let j = 0; j <= 20; j++) {
-      const a = th - Math.PI / 2 + (Math.PI * j) / 20;
-      pts.push(add(m, dir(a), chord / 2));
+  for (; rings >= 1; rings--) {
+    const Rs = R1 + (rings - 1) * gap + gap;
+    const maxByGeom = Math.floor((2 * Math.PI * Rs) / (minChord + gap));
+    const fixed = rings + (centre ? 1 : 0);
+    const maxN = Math.min(10, maxStrokes - fixed, maxByGeom);
+    if (maxN < 5) continue;
+    const n = randInt(rng, 5, maxN);
+    const slot = (2 * Math.PI * Rs) / n;
+    const chord = Math.min(slot - gap, 64);
+    const outer = Rs + chord / 2;
+    const c = randomCentre(f, rng, outer + SAFETY, 0);
+    if (!c) continue;
+    const phi0 = rng() * Math.PI * 2;
+    const strokes: Stroke[] = [];
+    if (centre) strokes.push(spiral(c, R1 - gap, 1.5, phi0, rng() < 0.5));
+    for (let r = 0; r < rings; r++) {
+      const R = R1 + r * gap;
+      const ring: Point[] = [];
+      for (let i = 0; i <= 96; i++) ring.push(add(c, dir(phi0 + (2 * Math.PI * i) / 96), R));
+      strokes.push(ring);
     }
-    strokes.push(pts);
+    for (let i = 0; i < n; i++) {
+      const th = phi0 + (2 * Math.PI * i) / n;
+      const m = add(c, dir(th), Rs);
+      // Semicircle from one end of the chord, bulging outward, to the other.
+      const pts: Point[] = [];
+      for (let j = 0; j <= 20; j++) pts.push(add(m, dir(th - Math.PI / 2 + (Math.PI * j) / 20), chord / 2));
+      strokes.push(pts);
+    }
+    return strokes;
   }
-  return strokes;
+  return null;
 };
 
 export const fingerBand: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
@@ -364,6 +405,154 @@ export const fingerBand: MotifFn = ({ rng, region, tolerance: tol, maxStrokes })
   return strokes;
 };
 
+/** Outline around a fingertip (one or two concentric caps). */
+export const fingertipCap: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
+  const f = frameOf(region);
+  if (!f.isFinger) return null;
+  const rc = f.halfWidth - tol - SAFETY;
+  if (rc < 14) return null;
+  const ext = randRange(rng, 35, 80);
+  const step = 2 * tol + 6;
+  const caps = maxStrokes >= 2 && rc - step >= 10 && rng() < 0.6 ? 2 : 1;
+  const strokes: Stroke[] = [];
+  for (let c = 0; c < caps; c++) {
+    const r = rc - c * step;
+    const pts: Point[] = [];
+    for (let d = 0; d <= ext; d += 4) pts.push(at(f, f.len - ext + d, -r));
+    for (let j = 1; j <= 24; j++) {
+      const th = Math.PI - (Math.PI * j) / 24;
+      pts.push(at(f, f.len + r * Math.sin(th), r * Math.cos(th)));
+    }
+    for (let d = 4; d <= ext; d += 4) pts.push(at(f, f.len - d, r));
+    strokes.push(pts);
+  }
+  return strokes;
+};
+
+/** Cursive loop chain (prolate trochoid) along a finger, the wrist or the palm. */
+export const loopChain: MotifFn = ({ rng, region, tolerance: tol }) => {
+  const f = frameOf(region);
+  const avail = f.halfWidth - tol - SAFETY;
+  const b = Math.min(avail, randRange(rng, 16, 26));
+  if (b < 12) return null;
+  const a = b * randRange(rng, 0.4, 0.6);
+  const [r0, r1] = axisRange(f, tol);
+  const pitch = 2 * Math.PI * a;
+  // Keep the stroke under the 900 px limit (a loop is about 2π·√((a²+b²)/2) long).
+  const loopLen = 2 * Math.PI * Math.sqrt((a * a + b * b) / 2) * 1.1;
+  const maxLoops = Math.min(Math.floor((r1 - r0 - 2 * b) / pitch), Math.floor(860 / loopLen), 9);
+  if (maxLoops < 2) return null;
+  const loops = randInt(rng, 2, maxLoops);
+  const s0 = r0 + b + rng() * (r1 - r0 - 2 * b - loops * pitch);
+  const tOff = f.isFinger ? 0 : randRange(rng, -1, 1) * Math.max(0, avail - b) * 0.6;
+  const sign = rng() < 0.5 ? 1 : -1;
+  const pts: Point[] = [];
+  const n = loops * 30;
+  for (let i = 0; i <= n; i++) {
+    const ph = (2 * Math.PI * loops * i) / n;
+    pts.push(at(f, s0 + a * ph - b * Math.sin(ph), tOff + sign * b * Math.cos(ph)));
+  }
+  return [pts];
+};
+
+/** Diamond lattice on the palm, drawn as one continuous stroke. */
+export const lattice: MotifFn = ({ rng, region, tolerance: tol }) => {
+  const f = frameOf(region);
+  const n = 3;
+  const S = randRange(rng, 104, 120);
+  if (S / n < 2 * tol) return null;
+  const c = randomCentre(f, rng, (S / 2) * Math.SQRT2 + SAFETY, tol);
+  if (!c) return null;
+  const rot = Math.PI / 4 + randRange(rng, -0.2, 0.2);
+  const cs = Math.cos(rot);
+  const sn = Math.sin(rot);
+  const T = (x: number, y: number): Point => [c[0] + x * cs - y * sn, c[1] + x * sn + y * cs];
+  const h = S / 2;
+  const off = (i: number) => -h + ((i + 0.5) * S) / n;
+  const local: [number, number][] = [];
+  // Set A: lines parallel to y, boustrophedon.
+  for (let i = 0; i < n; i++) {
+    const x = off(i);
+    const [y0, y1] = i % 2 === 0 ? [-h, h] : [h, -h];
+    local.push([x, y0], [x, y1]);
+  }
+  // Walk along the edge to the first line of set B, then lines parallel to x.
+  const endY = local[local.length - 1][1];
+  for (let i = 0; i < n; i++) {
+    const y = endY > 0 ? h - ((i + 0.5) * S) / n : off(i);
+    const [x0, x1] = i % 2 === 0 ? [h, -h] : [-h, h];
+    local.push([x0, y], [x1, y]);
+  }
+  const pts: Point[] = [];
+  for (let i = 1; i < local.length; i++) {
+    const [ax, ay] = local[i - 1];
+    const [bx, by] = local[i];
+    const segs = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 4));
+    for (let j = i === 1 ? 0 : 1; j <= segs; j++) pts.push(T(ax + ((bx - ax) * j) / segs, ay + ((by - ay) * j) / segs));
+  }
+  return [pts];
+};
+
+/** Wrist cuff: a band line with scallops hanging from it. */
+export const wristCuff: MotifFn = ({ rng, region, tolerance: tol, maxStrokes }) => {
+  const f = frameOf(region);
+  const gap = 2 * tol + 6;
+  const chord = randRange(rng, 36, 50);
+  const side = rng() < 0.5 ? 1 : -1;
+  const lim = f.halfWidth - tol - SAFETY;
+  // Centre line + scallops across the axis: the band sits on one side, the scallops' tips on the other.
+  const span = gap + chord / 2;
+  if (span / 2 > lim) return null;
+  const tLine = -side * (span / 2);
+  const [r0, r1] = axisRange(f, tol);
+  const slot = chord + gap;
+  const k = Math.min(Math.floor((r1 - r0) / slot), maxStrokes - 1, 5);
+  if (k < 2) return null;
+  const used = k * slot - gap;
+  const s0 = r0 + ((r1 - r0) - used) / 2;
+  const strokes: Stroke[] = [];
+  const band: Point[] = [];
+  for (let d = 0; d <= used; d += 4) band.push(at(f, s0 + d, tLine));
+  strokes.push(band);
+  for (let i = 0; i < k; i++) {
+    const sc = s0 + i * slot + chord / 2;
+    const tc = tLine + side * gap;
+    const pts: Point[] = [];
+    for (let j = 0; j <= 20; j++) {
+      const th = Math.PI - (Math.PI * j) / 20;
+      pts.push(at(f, sc + (chord / 2) * Math.cos(th), tc + side * (chord / 2) * Math.sin(th)));
+    }
+    strokes.push(pts);
+  }
+  return strokes;
+};
+
+/** Large open swirl with a tail. */
+export const swirl: MotifFn = ({ rng, region, tolerance: tol }) => {
+  const f = frameOf(region);
+  const maxR = region.name === 'palm' ? 70 : f.halfWidth - tol - SAFETY;
+  const R = Math.min(maxR, randRange(rng, 40, 70));
+  if (R < 28) return null;
+  const tail = randRange(rng, 0.8, 1.4) * R;
+  const c = randomCentre(f, rng, R + tail * 0.5 + SAFETY, tol);
+  if (!c) return null;
+  const cw = rng() < 0.5;
+  const rot = rng() * Math.PI * 2;
+  const turns = randRange(rng, 1.4, 1.9);
+  const pts = spiral(c, R, turns, rot, cw);
+  // Tail continues tangentially from the outer end, curling gently.
+  const end = pts[pts.length - 1];
+  const prev = pts[pts.length - 2];
+  let h = Math.atan2(end[1] - prev[1], end[0] - prev[0]);
+  let p = end;
+  for (let d = 4; d <= tail; d += 4) {
+    h += (cw ? 1 : -1) * 0.012;
+    p = add(p, dir(h), 4);
+    pts.push(p);
+  }
+  return [pts];
+};
+
 export const MOTIFS: Record<MotifName, MotifFn> = {
   vine,
   dotRow,
@@ -372,4 +561,9 @@ export const MOTIFS: Record<MotifName, MotifFn> = {
   leafCluster,
   mandalaRing,
   fingerBand,
+  fingertipCap,
+  loopChain,
+  lattice,
+  wristCuff,
+  swirl,
 };

@@ -3,7 +3,8 @@ import levelsFile from '../../src/content/levels.json';
 import { REGION_ORDER } from '../../src/content/hand.ts';
 import { BANDS, ONBOARDING_LEVELS, toleranceForLevel } from './bands.ts';
 import { difficulty } from './difficulty.ts';
-import { bandMeans, DEFAULT_SEED, generateAll, generateLevel, toJson } from './generator.ts';
+import { bandMeans, DEFAULT_SEED, generateAll, generateLevel, looksAlike, mainRotation, toJson } from './generator.ts';
+import { mulberry32 } from './rng.ts';
 import type { LevelsFile } from './types.ts';
 import { validateLevel } from './validator.ts';
 
@@ -21,6 +22,15 @@ describe('generator', () => {
   it('shipped levels.json is exactly what `npm run gen` produces (not stale)', () => {
     expect(JSON.parse(toJson(generateAll(DEFAULT_SEED)))).toEqual(shipped);
   }, 30_000);
+});
+
+describe('mainRotation', () => {
+  it('never repeats a motif next to itself and uses each motif evenly', () => {
+    const r = mainRotation(mulberry32(3), ['a', 'b', 'c'] as never[], 10);
+    for (let i = 1; i < r.length; i++) expect(r[i]).not.toBe(r[i - 1]);
+    const counts = r.reduce<Record<string, number>>((m, x) => ({ ...m, [x]: (m[x] ?? 0) + 1 }), {});
+    expect(Math.max(...Object.values(counts)) - Math.min(...Object.values(counts))).toBeLessThanOrEqual(1);
+  });
 });
 
 describe('tolerance schedule', () => {
@@ -79,6 +89,21 @@ describe('shipped levels.json', () => {
     const m = bandMeans(levels);
     expect(m.easy).toBeLessThan(m.medium);
     expect(m.medium).toBeLessThan(m.hard);
+  });
+
+  it('neighbouring levels never share a main motif or the same set of motifs', () => {
+    for (let i = 1; i < levels.length; i++) {
+      if (levels[i].band !== levels[i - 1].band) continue;
+      expect(looksAlike(levels[i], levels[i - 1]), `levels ${i} and ${i + 1}`).toBe(false);
+    }
+  });
+
+  it('each band uses a variety of motifs', () => {
+    for (const b of ['easy', 'medium', 'hard'] as const) {
+      const ls = levels.filter((l) => l.band === b);
+      expect(new Set(ls.map((l) => l.motifs[0])).size).toBeGreaterThanOrEqual(5);
+      expect(new Set(ls.flatMap((l) => l.motifs)).size).toBeGreaterThanOrEqual(Math.min(8, BANDS[b].motifs.length));
+    }
   });
 
   it('bonus level is a medium level generated from seed + 999', () => {
