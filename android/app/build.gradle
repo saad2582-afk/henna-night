@@ -1,5 +1,17 @@
 apply plugin: 'com.android.application'
 
+// Release signing comes from one of two places:
+//  - Codemagic: CM_KEYSTORE_* environment variables (environment: android_signing in codemagic.yaml).
+//  - Local builds: android/keystore.properties, which git ignores (see RELEASE.md, "Building locally").
+// With neither, release builds stay unsigned.
+def cmKeystorePath = System.getenv("CM_KEYSTORE_PATH")
+def localKeystoreFile = rootProject.file("keystore.properties")
+def localKeystore = new Properties()
+if (!cmKeystorePath && localKeystoreFile.exists()) {
+    localKeystoreFile.withInputStream { localKeystore.load(it) }
+}
+def hasReleaseKey = cmKeystorePath || localKeystoreFile.exists()
+
 android {
     namespace = "com.hennanight.app"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -19,20 +31,22 @@ android {
     }
     signingConfigs {
         release {
-            // Codemagic exposes the uploaded keystore through these variables
-            // (environment: android_signing in codemagic.yaml). Local release builds stay unsigned.
-            def keystorePath = System.getenv("CM_KEYSTORE_PATH")
-            if (keystorePath) {
-                storeFile file(keystorePath)
+            if (cmKeystorePath) {
+                storeFile file(cmKeystorePath)
                 storePassword System.getenv("CM_KEYSTORE_PASSWORD")
                 keyAlias System.getenv("CM_KEY_ALIAS")
                 keyPassword System.getenv("CM_KEY_PASSWORD")
+            } else if (localKeystoreFile.exists()) {
+                storeFile file(localKeystore.getProperty("storeFile"))
+                storePassword localKeystore.getProperty("storePassword")
+                keyAlias localKeystore.getProperty("keyAlias")
+                keyPassword localKeystore.getProperty("keyPassword")
             }
         }
     }
     buildTypes {
         release {
-            if (System.getenv("CM_KEYSTORE_PATH")) {
+            if (hasReleaseKey) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false
