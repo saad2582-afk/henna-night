@@ -16,6 +16,8 @@ export interface Level {
   band: Band;
   tolerance: number;
   difficulty: number;
+  /** Motifs used, main motif first (generator bookkeeping). */
+  motifs?: string[];
   strokes: Stroke[];
 }
 

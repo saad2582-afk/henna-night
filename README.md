@@ -32,7 +32,7 @@ Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, 
 
 - `src/content/hand.ts`: the hand outline polygon (82 points) and its regions (`palm`, `thumb`, `index`, `middle`, `ring`, `pinky`, `wrist`).
 - `tools/pattern-gen/rng.ts`: mulberry32 seeded RNG.
-- `tools/pattern-gen/motifs.ts`: `vine`, `dotRow`, `petalFlower`, `paisley`, `leafCluster`, `mandalaRing`, `fingerBand`.
+- `tools/pattern-gen/motifs.ts`: the brief's `vine` (round or leafy loops), `dotRow` (straight or curved), `petalFlower`, `paisley`, `leafCluster`, `mandalaRing` (1–3 rings, optional centre swirl), `fingerBand`, plus `fingertipCap`, `loopChain`, `lattice`, `wristCuff` and `swirl` (added in M5, owner-approved).
 - `tools/pattern-gen/validator.ts`: the five §5.3 rules (margin, length, separation, stroke count, bot check).
 - `tools/pattern-gen/bots.ts`: the careful and sloppy bots.
 - `tools/pattern-gen/generator.ts`: composes, validates (up to 50 tries a level), orders by difficulty and exports.
@@ -51,3 +51,9 @@ Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, 
 10. **Graded scoring (M5, owner playtest: 98–100% everywhere).** A point earns full credit within ¼ of the tolerance and partial credit falling linearly to zero at the tolerance, rather than §3's all-or-nothing "within tolerance". Sparkles and solid ink show while the finger is within ½ of the tolerance. With this formula the bot check rarely rejects levels (careful ≈ 94%, sloppy ≈ 40%).
 11. **Tolerance schedule (M5).** Levels 1–3 keep 28 for onboarding; then each band tightens: easy 26 → 22, medium 20 → 15, hard 14 → 11, instead of one value per band. Onboarding levels target a lower difficulty so they stay first after the per-band difficulty sort.
 12. **Tuning metric.** `level_complete` / `level_fail` carry `avg_error_px` (length-weighted mean distance of the ink from the pattern, in logical px) and `tolerance`, visible in the `?debug=1` events panel.
+13. **More motifs and variety rules (M5 C1 + C2, owner playtest: "patterns are the same and repeated").**
+    - Five new motifs: fingertip caps, cursive loop chains, a one-stroke lattice, wrist cuffs and large swirls. Leafy vines, curved dot trails and multi-ring mandalas were added as variants of existing motifs.
+    - Band motif lists grow beyond the brief's table: easy adds caps and swirls; medium adds loop chains and cuffs; hard adds the lattice.
+    - Each level is built around a main motif, rotating through the band's list. After the difficulty sort, a level that shares its neighbour's main motif, or its exact motif set, is regenerated.
+    - The palm, fingers and wrist can hold more than one motif in medium and hard levels. A fit check keeps new motifs inside the hand and clear of those already placed.
+    - `levels.json` records each level's `motifs` (main first).

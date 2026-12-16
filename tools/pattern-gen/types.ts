@@ -14,6 +14,8 @@ export interface LevelData {
   band: Band;
   tolerance: number;
   difficulty: number;
+  /** Motifs used, main motif first (variety bookkeeping; not used by the game). */
+  motifs: string[];
   strokes: StrokeData[];
 }
 

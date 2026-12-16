@@ -1,3 +1,4 @@
+import type { RegionName } from '../../src/content/hand.ts';
 import type { MotifName } from './motifs.ts';
 import type { Band } from './types.ts';
 
@@ -11,8 +12,10 @@ export interface BandSpec {
   /** Tolerance of the band's last level; levels in between shrink linearly (M5). */
   toleranceEnd: number;
   motifs: MotifName[];
-  /** Motifs this band adds over the previous one (the first motif of a level is drawn from these). */
-  newMotifs: MotifName[];
+  /** Main motifs the band's levels rotate through (each level is built around one). */
+  mainMotifs: MotifName[];
+  /** How many motifs a region may hold (default 1). */
+  regionCapacity: Partial<Record<RegionName, number>>;
   /** Fewest distinct motifs (regions) a level must use, for variety. */
   minMotifs: number;
   /** Preferred difficulty range; keeps the band means clearly apart (§5.4). */
@@ -26,8 +29,9 @@ export const BANDS: Record<Band, BandSpec> = {
     strokes: [2, 4],
     tolerance: 28,
     toleranceEnd: 22,
-    motifs: ['vine', 'dotRow', 'petalFlower'],
-    newMotifs: [],
+    motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl'],
+    mainMotifs: ['vine', 'petalFlower', 'dotRow', 'fingertipCap', 'swirl'],
+    regionCapacity: {},
     minMotifs: 1,
     difficultyWindow: [70, 120],
   },
@@ -37,8 +41,9 @@ export const BANDS: Record<Band, BandSpec> = {
     strokes: [4, 7],
     tolerance: 20,
     toleranceEnd: 15,
-    motifs: ['vine', 'dotRow', 'petalFlower', 'paisley', 'leafCluster'],
-    newMotifs: ['paisley', 'leafCluster'],
+    motifs: ['vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl', 'paisley', 'leafCluster', 'loopChain', 'wristCuff'],
+    mainMotifs: ['paisley', 'leafCluster', 'loopChain', 'wristCuff', 'petalFlower', 'swirl'],
+    regionCapacity: { palm: 2, index: 2, middle: 2, ring: 2 },
     minMotifs: 2,
     difficultyWindow: [120, 280],
   },
@@ -48,8 +53,12 @@ export const BANDS: Record<Band, BandSpec> = {
     strokes: [7, 12],
     tolerance: 14,
     toleranceEnd: 11,
-    motifs: ['vine', 'dotRow', 'petalFlower', 'paisley', 'leafCluster', 'mandalaRing', 'fingerBand'],
-    newMotifs: ['mandalaRing', 'fingerBand'],
+    motifs: [
+      'vine', 'dotRow', 'petalFlower', 'fingertipCap', 'swirl', 'paisley', 'leafCluster', 'loopChain',
+      'wristCuff', 'mandalaRing', 'fingerBand', 'lattice',
+    ],
+    mainMotifs: ['mandalaRing', 'lattice', 'loopChain', 'paisley', 'leafCluster', 'petalFlower'],
+    regionCapacity: { palm: 3, thumb: 2, index: 2, middle: 2, ring: 2, pinky: 2, wrist: 2 },
     minMotifs: 3,
     difficultyWindow: [280, Infinity],
   },
