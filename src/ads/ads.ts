@@ -11,6 +11,13 @@ export interface Ads {
 
 export const STUB_AD_MS = 1500;
 
+/**
+ * Master switch for ads. Off for v1, which ships with no ad network: hints come
+ * only from the daily gift, "Redo worst stroke" and the bonus pattern are free,
+ * and there is no interstitial. Turn on when a real ad SDK replaces StubAds.
+ */
+export const ADS_ENABLED = false;
+
 /** Full-screen grey overlay "AD (stub): {placement}" for 1.5 s, then reward. */
 export class StubAds implements Ads {
   private show(placement: string, done: () => void): void {

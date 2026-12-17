@@ -1,6 +1,6 @@
 // The game app: screens (home, levels, inks, play, result, settings), the frame
 // loop, input wiring, juice, ads/analytics call sites.
-import { ads } from './ads/ads.ts';
+import { ads, ADS_ENABLED } from './ads/ads.ts';
 import { analytics } from './analytics/analytics.ts';
 import { getLang, setLang, t, TITLE_AR, TITLE_EN, type Key, type Lang } from './i18n/i18n.ts';
 import { loadSettings, saveSettings, type Settings } from './settings.ts';
@@ -248,9 +248,14 @@ export class App {
     );
   }
 
-  private countdownText(): string {
+  /** Hours and minutes until local midnight (new daily design and gift). */
+  private untilTomorrow(): { h: number; m: number } {
     const mins = Math.max(1, Math.ceil(msToNextDay() / 60_000));
-    return t('daily_next', { h: Math.floor(mins / 60), m: mins % 60 });
+    return { h: Math.floor(mins / 60), m: mins % 60 };
+  }
+
+  private countdownText(): string {
+    return t('daily_next', this.untilTomorrow());
   }
 
   private tickCountdown(): void {
@@ -382,7 +387,7 @@ export class App {
     if (this.progress.isBonusOffered()) {
       extra += this.progress.bonusUnlocked
         ? `<button class="card" data-action="play" data-id="${BONUS_LEVEL_ID}"><canvas class="thumb" data-thumb="${BONUS_LEVEL_ID}"></canvas><span class="card-text"><strong>${t('bonus')}</strong>${starsHtml(this.progress.stars(BONUS_LEVEL_ID))}</span><span class="pill">${IC.play}</span></button>`
-        : `<button class="card" data-action="unlock-bonus"><span class="gift-ic">${IC.sparkle}</span><span class="card-text"><strong>${t('bonus')}</strong><span class="sub">${t('bonus_locked')}</span></span><span class="badge">${t('ad')}</span></button>`;
+        : `<button class="card" data-action="unlock-bonus"><span class="gift-ic">${IC.sparkle}</span><span class="card-text"><strong>${t('bonus')}</strong><span class="sub">${t(ADS_ENABLED ? 'bonus_locked' : 'bonus_free')}</span></span><span class="badge">${t(ADS_ENABLED ? 'ad' : 'free')}</span></button>`;
     }
     if (next === null) {
       extra += `<button class="card" data-action="endless"><canvas class="thumb" data-thumb="endless" data-alpha="0.5"></canvas><span class="card-text"><strong>${t('endless_title')}</strong><span class="sub">${t('endless_n', { n: this.meta.endless + 1 })}</span></span><span class="pill">${IC.play}</span></button>`;
@@ -469,7 +474,7 @@ export class App {
         </header>
         ${firstHint}
         <footer class="bottom">
-          <button class="hint" data-action="hint">${IC.bulb}${t('hint')} <span class="badge">${hints > 0 ? `×${hints}` : t('ad')}</span></button>
+          <button class="hint${hints > 0 || ADS_ENABLED ? '' : ' empty'}" data-action="hint">${IC.bulb}${t('hint')} <span class="badge">${hints > 0 || !ADS_ENABLED ? `×${hints}` : t('ad')}</span></button>
         </footer>
       </div>`;
   }
@@ -510,7 +515,7 @@ export class App {
         ${this.segBar()}
         <p class="pct">${t('accuracy')}: ${s.percent}%${gap <= 12 ? `<br><span class="near">${t('near_pass', { n: gap })}</span>` : ''}</p>
         <button class="primary" data-action="retry">${IC.retry}${t('try_again')}</button>
-        <button class="secondary" data-action="redo">${t('redo_worst')} <span class="badge">${t('ad')}</span></button>
+        <button class="secondary" data-action="redo">${t('redo_worst')}${ADS_ENABLED ? ` <span class="badge">${t('ad')}</span>` : ''}</button>
         <button class="link" data-action="home">${t('home')}</button>
       </div>`);
   }
@@ -660,29 +665,36 @@ export class App {
           void this.meta.useHint();
           show('free');
           this.refreshHud();
-        } else {
+        } else if (ADS_ENABLED) {
           ads.showRewarded('hint_trace', () => show('ad'));
+        } else {
+          // No ads in v1: point to today's gift if it's still unopened, else to tomorrow's.
+          this.toast(this.meta.giftAvailable(this.today) ? t('hints_out_gift') : t('hints_out', this.untilTomorrow()));
         }
         break;
       }
       case 'retry':
         this.startLevel(this.level!, this.kind);
         break;
-      case 'redo':
-        ads.showRewarded('redo_worst_stroke', () => {
+      case 'redo': {
+        const redo = () => {
           analytics.track('booster_used', { type: 'redo_worst_stroke' });
           this.session!.startRedoWorst();
           this.mode = 'trace';
           this.hintStart = null;
           this.chain = 0;
           this.setScreen(this.hud());
-        });
+        };
+        if (ADS_ENABLED) ads.showRewarded('redo_worst_stroke', redo);
+        else redo();
         break;
-      case 'unlock-bonus':
-        ads.showRewarded('unlock_bonus', () => {
-          void this.progress.unlockBonus().then(() => this.showTab('levels'));
-        });
+      }
+      case 'unlock-bonus': {
+        const unlock = () => void this.progress.unlockBonus().then(() => this.showTab('levels'));
+        if (ADS_ENABLED) ads.showRewarded('unlock_bonus', unlock);
+        else unlock();
         break;
+      }
       case 'share':
         void this.share();
         break;
@@ -703,7 +715,7 @@ export class App {
         this.showTab('home');
       } else this.startJourney(id + 1);
     };
-    if (kind === 'journey' && shouldShowInterstitial(id)) ads.showInterstitial('level_complete', go);
+    if (ADS_ENABLED && kind === 'journey' && shouldShowInterstitial(id)) ads.showInterstitial('level_complete', go);
     else go();
   }
 

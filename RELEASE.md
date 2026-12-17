@@ -91,8 +91,8 @@ Codemagic job, so it never touches a computer or GitHub.
 2. On the app's **Dashboard**, open **Set up your app** and complete each task. Suggested answers for this version:
    - **Privacy policy:** `https://saad2582-afk.github.io/henna-night/privacy.html`.
    - **App access:** All functionality is available without special access.
-   - **Ads:** **No**, the app does not contain ads. The grey "AD (stub)" screens are placeholders.
-     Change this answer when a real ad network is added.
+   - **Ads:** **No**, the app does not contain ads (`ADS_ENABLED` is off in `src/ads/ads.ts`).
+     Change this answer, Data safety and the App Store privacy labels when a real ad network is added.
    - **Content rating:** fill in the questionnaire (category: Game). There's no violence, chat, purchases or user-generated content.
    - **Target audience:** **13 and over** for now. Choosing under-13 brings Google's Families policy requirements.
    - **Data safety:** no data collected, no data shared.
