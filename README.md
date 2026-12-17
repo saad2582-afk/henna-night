@@ -28,6 +28,19 @@ A henna-tracing mobile game: plain TypeScript + Canvas 2D, Vite, Vitest, Capacit
 Requirements from the Capacitor 9 templates: Node ≥ 24 for the Capacitor CLI, JDK 21, Android target SDK 36
 (min 24), iOS 15+, Swift Package Manager (no CocoaPods).
 
+## v1: no ads
+
+v1 ships without an ad network. `ADS_ENABLED` in `src/ads/ads.ts` is `false`, and with it off:
+
+- **Hints** come only from the 3 starting hints and the daily gift. With none left, the button shows ×0 and
+  a message points to today's unopened gift, or says how long until the next one.
+- **Redo worst stroke** and the **bonus pattern** (after level 10) are free, with no "Ad" badge.
+- **No interstitial** after "Next".
+
+The `Ads` interface, the placements and the cadence rule stay in place. Adding ads later means a real `Ads`
+implementation (for example AdMob) and turning `ADS_ENABLED` on; the grey "AD (stub)" screens are what you see
+if you turn it on before that.
+
 ## Feel and retention (milestone M6)
 
 Goal: a player who finishes one design wants the next one, and has a reason to come back tomorrow.
@@ -37,12 +50,12 @@ Goal: a player who finishes one design wants the next one, and has a reason to c
 - **Bigger reveal.** Stars pop one at a time with confetti, the accuracy counts up; a tap skips it.
 - **Result screen.** Headline by stars, "New best!", the streak, a near-miss line ("Just 3% more for 3 stars") with a retry button, and a bar that fills toward the next ink.
 - **Ink colours** (`src/game/inks.ts`): eight inks unlocked by total stars (0, 6, 15, 26, 38, 52, 68, 85). The first unlock lands after two levels.
-- **Daily design + streak** (`src/game/daily.ts`, `src/game/meta.ts`): a new generated pattern each calendar day, a streak for finishing any design each day, and a daily gift of free hints on a 7-day cycle. Free hints are used before the rewarded-ad hint. Missing a day resets the streak but nothing else; the countdown is the real time to local midnight.
+- **Daily design + streak** (`src/game/daily.ts`, `src/game/meta.ts`): a new generated pattern each calendar day, a streak for finishing any design each day, and a daily gift of free hints on a 7-day cycle. Free hints are used before the rewarded-ad hint (no ad hint in v1, see above). Missing a day resets the streak but nothing else; the countdown is the real time to local midnight.
 - **Endless designs.** After level 30 the game generates new patterns on the device instead of showing "coming soon". The app bundles `tools/pattern-gen` for this (about 50 ms per design; every design passes the same validator, see `daily.test.ts`).
 - **Screens.** A new player starts straight in level 1. Home has one big Continue button, the daily design, streak and ink goal; Levels shows a preview of every design by chapter; Inks is the collection.
 - **Look.** Night-sky theme with twinkling stars and lantern glow, the El Messiri typeface (Latin + Arabic, bundled via `@fontsource/el-messiri`), SVG icons instead of emoji.
 
-Not changed: scoring, tolerances, the 30 levels, ad placements (interstitials stay on journey levels only; daily and endless designs show none).
+Not changed: scoring, tolerances, the 30 levels, ad placements (interstitials stay on journey levels only; daily and endless designs show none). v1 turns all ads off; see above.
 
 ## Content tool (milestone M0)
 
